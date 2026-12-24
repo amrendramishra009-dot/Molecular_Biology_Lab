@@ -9,7 +9,8 @@ Interactive, step-by-step animations of common molecular biology experiments for
 **`dna_isolation_tissue.html` – Genomic DNA Isolation from Liver and Other Tissues (salt-precipitation method)**
 - Eleven animated steps, from mincing the tissue to checking the DNA on a gel, each with what to do and why it works
 - Choose liver, spleen, muscle or mouse tail and see what to change
-- Make four common mistakes, or add an optional RNase A step, and see how the gel and absorbance readings change
+- Make four common mistakes and see how they change the gel and absorbance readings
+- Compare the result with and without RNase A
 - Lysis master mix and NanoDrop calculators for use in the laboratory
 - Reagent table, troubleshooting guide, safety notes and a short quiz
 

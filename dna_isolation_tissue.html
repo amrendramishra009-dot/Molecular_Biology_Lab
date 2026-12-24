@@ -90,6 +90,7 @@ td.n{text-align:right;color:var(--text);white-space:nowrap}
       <tr><td>NaCl, 100 mM (in the lysis buffer)</td><td>Keeps the DNA double helix stable. Too dilute to precipitate protein</td></tr>
       <tr><td>SDS</td><td>Dissolves cell and nuclear membranes and denatures proteins</td></tr>
       <tr><td>Proteinase K</td><td>Digests proteins, including histones and DNases</td></tr>
+      <tr><td>RNase A</td><td>Cuts RNA into tiny pieces that do not precipitate with the DNA</td></tr>
       <tr><td>Saturated NaCl</td><td>Salts out protein while DNA stays dissolved</td></tr>
       <tr><td>Isopropanol</td><td>Makes DNA insoluble, so it precipitates</td></tr>
       <tr><td>70% ethanol</td><td>Washes away salt and SDS while DNA stays insoluble</td></tr>
@@ -128,7 +129,7 @@ td.n{text-align:right;color:var(--text);white-space:nowrap}
 <script>
 const $=id=>document.getElementById(id);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const C={ts:'liver',dig:'full',rn:'no',tip:'careful',mx:'invert',wash:'yes'};
+const C={ts:'liver',dig:'full',rn:'yes',tip:'careful',mx:'invert',wash:'yes'};
 const COL={R:'#5eead4',D:'#c4b5fd',P:'#fbbf24',L:'#a3e635',S:'#ffffff'};
 const NAME={R:'RNA',D:'DNA',P:'Protein',L:'Lipid',S:'Salt and SDS'};
 // name, tissue colour, lysate colour, digestion time shown, unit
@@ -152,11 +153,11 @@ const STEPS=[
  why:'Proteinase K works very well at 56 °C, and SDS makes it work faster by unfolding its targets. It digests the <b>histones</b>, so the DNA comes free, and the <b>DNases</b>, so the DNA stays safe.',
  where:{D:()=>C.dig=='full'?'Released from the nuclei and free in the lysate.':'Much of it is still trapped in undigested tissue.',R:'Released into the lysate.',P:()=>C.dig=='full'?'Cut into smaller pieces.':'Only partly digested.',L:'Dissolved by SDS.',S:'Dissolved in the lysate.'},
  choice:['dig','How long will you digest?',{full:'Until no pieces remain',short:'Only 15 min'},{full:'Correct. A clear lysate without lumps means the cells are open.',short:'Pieces of tissue remain. DNA is trapped inside them, and undigested protein will cause trouble later.'}]},
-{nav:'Salt',title:'Salt out the protein',dur:()=>rHere()?10:13,
- act:()=>['Let the tube cool to room temperature for 1–2 min',...(rHere()?[]:['Add RNase A, mix gently and wait a few minutes at room temperature']),'Add 50 µL saturated NaCl','Mix by inverting 10–15 times','Leave on ice for 5 min'],
+{nav:'Salt',title:'Remove RNA, then salt out the protein',dur:()=>rHere()?10:15,
+ act:()=>['Let the tube cool to room temperature for 1–2 min',...(rHere()?[]:['Add 1 µL RNase A (10 mg/mL, DNase-free), mix gently and keep at 37 °C for 30 min']),'Add 50 µL saturated NaCl','Mix by inverting 10–15 times','Leave on ice for 5 min'],
  why:'The salt ions hold on to the water, so little is left to keep protein dissolved. Protein molecules stick to each other and turn the liquid <b>white and cloudy</b>. This is <b>salting out</b>. DNA is highly charged and stays dissolved. Most of the Proteinase K is removed here too.',
  where:{D:'Still dissolved.',R:()=>rHere()?'Still dissolved.':cutR,P:'In the white cloud: clumping together.',L:'Much of it is trapped in the protein clumps with SDS.',S:'Very concentrated in the liquid.'},
- choice:['rn','Optional extra: RNase A before the salt',{no:'No RNase (class protocol)',yes:'Add RNase A'},{no:'RNA stays in the sample and will precipitate with the DNA. This is acceptable for many uses, such as PCR.',yes:'RNase A cuts the RNA into tiny pieces, which do not precipitate well and are discarded later.'}]},
+ choice:['rn','RNase A before the salt',{yes:'Add RNase A',no:'Skip RNase A'},{yes:'RNase A cuts the RNA into tiny pieces. These do not precipitate well, so they are discarded later.',no:'<b>Note:</b> you can skip this, and the DNA will still work for many uses, such as PCR. But RNA precipitates with the DNA, and liver has a lot of it. The NanoDrop counts RNA too, so it will read much higher than your real DNA amount.'}]},
 {nav:'Spin 1',title:'Centrifuge to pellet the protein',dur:8,
  act:['Spin at 13,200 rpm (about 17,900 × g) for 10 min at room temperature','Look for a white protein pellet','Keep the liquid on top: it holds your DNA'],
  why:'The protein clumps are heavy and go to the bottom. DNA is still dissolved, so it stays in the <b>supernatant</b>. Notice that this time you throw away the pellet and keep the liquid.',
@@ -294,8 +295,8 @@ p=>{const full=C.dig=='full',k=seg(p,.12,.82),kk=full?k:k*.99,vx=p>.14&&p<.85&&(
  txt(229,150,full?`${Math.round(f*H[3]*2)/2} ${H[4]}`:`${Math.round(f*15)} min`,{b:1,z:20});if(vx)txt(229,180,'Vortex briefly',{});
  ptr(205,340,full?'DNA is free:\nhistones digested':'Tissue pieces remain:\nDNA trapped inside',full?COL.D:'#fda4af',seg(p,.84,.94))},
 u=>{const r=!rHere(),p=r?cl((u-.24)/.76):u,f=r?seg(u,.1,.2):0,l=lerp(LV.lys,LV.salt,seg(p,.1,.22)),m=seg(p,.26,.62),rk=p>.3&&p<.56&&!still,ic=seg(p,.58,.66);
- ice(150,ic);rock(rk,()=>{liquid(150,[[l,EMPTY,lys(),.6],[l,EMPTY,'#fff',.3*m]]);left(150);cloud(150,m,0,l);parts(150,mix(L.mix(LV.lys),L.mix(LV.salt),seg(p,.1,.3)),{frag:f});glass(150,p>.28)});
- if(r&&u<.24){pour(u,.03,.08,150,'#a7f3d0','RNase A',LV.lys);ptr(205,350,'RNA cut into\ntiny pieces',COL.R,seg(u,.13,.17)*(1-seg(u,.21,.24)))}else pour(p,.1,.22,150,'#e2e8f0','50 µL saturated NaCl',l);if(rk)txt(262,200,'Invert\n10–15 times',{b:1});if(ic>0)txt(150,490,'On ice: 5 min',{c:'center',b:1,al:ic});ptr(208,325,'White cloud:\nprotein salted out','#f8fafc',seg(p,.7,.82))},
+ ice(150,ic);if(r)heat(150,seg(u,.09,.12)*(1-seg(u,.21,.24)),'37 °C for 30 min');rock(rk,()=>{liquid(150,[[l,EMPTY,lys(),.6],[l,EMPTY,'#fff',.3*m]]);left(150);cloud(150,m,0,l);parts(150,mix(L.mix(LV.lys),L.mix(LV.salt),seg(p,.1,.3)),{frag:f});glass(150,p>.28)});
+ if(r&&u<.24){pour(u,.03,.08,150,'#a7f3d0','RNase A',LV.lys);ptr(229,330,'RNA cut into\ntiny pieces',COL.R,seg(u,.13,.17)*(1-seg(u,.21,.24)))}else pour(p,.1,.22,150,'#e2e8f0','50 µL saturated NaCl',l);if(rk)txt(262,200,'Invert\n10–15 times',{b:1});if(ic>0)txt(150,490,'On ice: 5 min',{c:'center',b:1,al:ic});ptr(208,325,'White cloud:\nprotein salted out','#f8fafc',seg(p,.7,.82))},
 p=>{const k=seg(p,.12,.62);liquid(150,[[LV.salt,EMPTY,lys(),lerp(.6,.32,k)],[LV.salt,EMPTY,'#fff',.3*(1-k)]]);cloud(150,1-seg(p,.5,.66),k,LV.salt);protein(150,seg(p,.4,.66));if(k<.9)left(150);else if(C.dig=='short')for(const x of[-8,8])piece(150+x,434,7,x+9);
  parts(150,mix(L.mix(LV.salt),L.spun,k),{frag:rf(),w:2});glass(150,true);rotor(p,.05,.68,'17,900 × g',10);
  ptr(208,345,rHere()?'Supernatant:\nDNA and RNA':'Supernatant:\nDNA',COL.D,seg(p,.74,.86));ptr(180,432,'White protein pellet','#f8fafc',seg(p,.8,.92))},
@@ -330,7 +331,7 @@ p=>{const s=seg(p,0,.15),cx=lerp(150,75,s),run=seg(p,.2,.88);liquid(cx,[[LV.te,E
  const band=(x,y,h,al)=>{g.save();g.globalAlpha=al*seg(p,.2,.35);g.fillStyle='#fdba74';g.shadowColor='#fb923c';g.shadowBlur=8;g.fillRect(x-18,140+(y-140)*run-h/2,36,h);g.restore()};
  const smear=(x,y0,y1,pk,al)=>{const a=140+(y0-140)*run,b=140+(y1-140)*run;if(b-a<2)return;const G=g.createLinearGradient(0,a,0,b);G.addColorStop(0,'#fdba7400');G.addColorStop(pk,'#fdba74');G.addColorStop(1,'#fdba7400');g.save();g.globalAlpha=al*seg(p,.2,.4);g.fillStyle=G;g.fillRect(x-18,a,36,b-a);g.restore()};
  for(const y of[185,205,226,250,280,320,370])band(X[0],y,3,.65);
- band(X[1],165,9,1);const y=C.dig=='short'?.4:1;if(C.mx=='vortex')smear(X[2],150,320,.22,.85*y);else band(X[2],165,C.dig=='short'?5:9,y);if(rHere())smear(X[2],325,412,.55,.5);
+ band(X[1],165,9,1);const y=C.dig=='short'?.4:1;if(C.mx=='vortex')smear(X[2],150,320,.22,.85*y);else band(X[2],165,C.dig=='short'?5:9,y);if(rHere())smear(X[2],315,414,.55,.85);
  g.restore();const t=(x,a)=>txt(x,112,a,{c:'center',al:s,z:13});t(X[0],'Ladder');t(X[1],'Good');t(X[2],'Yours');
  const a=seg(p,.86,1);txt(361,163,'Genomic\nDNA',{al:a,z:12.5});if(rHere())txt(361,378,'RNA',{al:a,f:COL.R,b:1});
  txt(260,442,'DNA runs downwards',{c:'center',al:s});txt(260,460,'(towards the + electrode)',{c:'center',al:s});txt(cx,486,'Your sample',{c:'center',al:s})}
@@ -340,15 +341,15 @@ p=>{const s=seg(p,0,.15),cx=lerp(150,75,s),run=seg(p,.2,.88);liquid(cx,[[LV.te,E
 let cur=0,p=0,auto=false,hold=0,held=false;
 const val=v=>typeof v=='function'?v():v,dur=()=>val(STEPS[cur].dur);
 function results(){
- const d=C.tip=='deep',s=C.dig=='short',v=C.mx=='vortex',w=C.wash=='skip',r=rHere(),a=d&&s?1.4:d?1.5:s?1.6:r?1.9:1.8,b=w?.9:d?1.7:2.1,m=[];
+ const d=C.tip=='deep',s=C.dig=='short',v=C.mx=='vortex',w=C.wash=='skip',r=rHere(),a=d&&s?1.4:d?1.5:s?1.6:r?2:1.8,b=w?.9:d?1.7:2.1,m=[];
  if(s)m.push('<b>Low yield:</b> digestion was too short, so much of the DNA stayed in the tissue pieces. Undigested protein also lowers A260/280.');
  if(d)m.push('<b>Protein</b> was picked up from the pellet, so A260/280 is low.');
  if(v)m.push('<b>The DNA is sheared:</b> a smear replaces the tight band. Absorbance cannot show this, so always run a gel.');
  if(w)m.push('<b>Salt and SDS</b> were not washed away, so A260/230 is low. PCR may fail.');
- const bad=m.length;if(r)m.push('<b>Some RNA is present</b>, seen as a glow low on the gel. This is normal when no RNase is used'+(d||s?'.':', and it raises A260/280 a little.')+' It also makes the NanoDrop reading for DNA too high.');
+ const bad=m.length;if(r)m.push('<b>Note: RNA is present</b>, because RNase A was skipped. It is the glow low on the gel'+(d||s?'.':', and it raises A260/280.')+' Much of the NanoDrop reading may be RNA, so your real DNA amount is lower.');
  return`<h3>Your result</h3><div class="stats"><div class="${a<1.7?'bad':''}">A260/280<b>${a.toFixed(1)}</b>pure DNA: about 1.8</div><div class="${b<2?'bad':''}">A260/230<b>${b.toFixed(1)}</b>pure DNA: 2.0–2.2</div><div class="${v||s?'bad':''}">DNA on gel<b>${[s&&'Low',v&&'Sheared'].filter(Boolean).join(', ')||'Intact'}</b>expected: tight high band</div></div>`
  +(m.length?`<ul style="margin-top:12px">${m.map(x=>`<li>${x}</li>`).join('')}</ul>`:'')
- +(bad?'<div class="row"><button id="reset" class="go">Start again with the correct method</button></div>':'<p class="note">Well done: good genomic DNA, ready for PCR. Now go back, make a mistake at step 3, 6, 7 or 9, and see what changes.'+(r?' Or add RNase A at step 4.':'')+'</p>')}
+ +(bad?'<div class="row"><button id="reset" class="go">Start again with the correct method</button></div>':'<p class="note">Well done: good genomic DNA, ready for PCR. Now go back, make a mistake at step 3, 6, 7 or 9, and see what changes.'+(r?' To remove the RNA, add RNase A at step 4.':'')+'</p>')}
 function info(){
  const s=STEPS[cur];let h=`<h2>${cur+1}. ${s.title}</h2><h3>What you do</h3><ul>${val(s.act).map(x=>`<li>${x}</li>`).join('')}</ul><h3>Why it works</h3><p>${s.why}</p>`;
  if(s.choice){const[k,q,o,m]=s.choice;h+=`<div class="choice"><b>${q}</b><div class="row">${Object.entries(o).map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${C[k]==v}">${t}</button>`).join('')}</div><p style="margin-top:8px">${m[C[k]]}</p></div>`}
@@ -369,7 +370,7 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b){setAuto(false);go(
 $('follow').onclick=e=>{const b=e.target.closest('button');if(b){follow=follow==b.dataset.f?'':b.dataset.f;where();if(still)frame()}};
 $('back').onclick=()=>{setAuto(false);go(cur-1)};$('next').onclick=()=>{if(held){go(0,0,true);return}setAuto(false);go(cur+1)};$('replay').onclick=()=>go(cur,0,true);if(still)$('auto').hidden=true;
 $('auto').onclick=()=>{setAuto(!auto);if(auto&&(held||cur==LAST&&p>=1))go(0)};
-$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='reset'){Object.assign(C,{dig:'full',rn:'no',tip:'careful',mx:'invert',wash:'yes'});go(0);return}
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='reset'){Object.assign(C,{dig:'full',rn:'yes',tip:'careful',mx:'invert',wash:'yes'});go(0);return}
  C[b.dataset.k]=b.dataset.v;go(cur);$('info').querySelector(`[data-v=${b.dataset.v}]`).focus()};
 
 function frame(){
