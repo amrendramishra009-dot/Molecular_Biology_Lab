@@ -6,6 +6,13 @@ Interactive, step-by-step animations of common molecular biology experiments for
 
 `index.html` is the home page, with links to every experiment.
 
+**`dna_isolation_tissue.html` – Genomic DNA Isolation from Liver and Other Tissues (salt-precipitation method)**
+- Eleven animated steps, from mincing the tissue to checking the DNA on a gel, each with what to do and why it works
+- Choose liver, spleen, muscle or mouse tail and see what to change
+- Make four common mistakes, or add an optional RNase A step, and see how the gel and absorbance readings change
+- Lysis master mix and NanoDrop calculators for use in the laboratory
+- Reagent table, troubleshooting guide, safety notes and a short quiz
+
 **`rna_isolation_trizol.html` – RNA Isolation by the TRIzol Method**
 - Nine animated steps, from cell lysis to checking the RNA on a gel, each with what to do and why it works
 - Follow RNA, DNA, protein, lipid or salts through the steps

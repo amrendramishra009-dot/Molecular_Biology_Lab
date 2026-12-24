@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genomic DNA Isolation from Liver and Other Tissues: Interactive Lab</title>
+<style>
+:root{--bg:#f3f6fa;--panel:#fff;--elev:#e9eff6;--line:#c2cddb;--text:#14213a;--muted:#46556b;--teal:#0f766e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;padding:20px}
+main,header,footer{max-width:1120px;margin:0 auto}
+h1{font-size:1.5rem}h2{font-size:1.2rem;margin-bottom:8px}h3{font-size:.95rem;margin:14px 0 4px;color:var(--teal)}
+p,li{color:var(--muted)}ul{padding-left:20px}li{margin:3px 0}b{color:var(--text)}
+button{font:inherit;color:var(--text);background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--teal)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],button[aria-current=step],.go{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#nav button{padding:6px 11px;font-size:.88rem}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+canvas{display:block;width:100%;max-width:480px;aspect-ratio:42/50;margin:0 auto;background:#18253c;border-radius:10px}
+.bar{height:4px;background:var(--elev);border-radius:2px;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:2px}
+#follow button{font-size:.85rem;padding:5px 10px}
+#follow i{display:inline-block;width:11px;height:11px;border:1px solid #64748b;border-radius:50%;margin-right:6px}
+.note{border-left:3px solid var(--teal);padding-left:12px;margin-top:12px;color:var(--text)}
+.choice{background:var(--elev);border-radius:8px;padding:12px;margin-top:14px}.choice .row{margin:8px 0 0}.choice button{background:var(--panel);text-align:left}
+.choice button[aria-pressed=true]{background:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:var(--elev);border-radius:8px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.stats b{display:block;font-size:1.1rem}.bad b{color:#be123c}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}td{color:var(--muted)}td:first-child{color:var(--text)}
+.q{border-top:1px solid var(--line);padding:12px 0}.q p:first-child{color:var(--text)}
+.q .right{background:#dcfce7;border-color:#16a34a}.q .wrong{background:#ffe4e6;border-color:#e11d48}
+footer{padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:.9rem;color:var(--muted)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}body{padding:12px}}
+[hidden]{display:none!important}
+input{font:inherit;color:var(--text);background:#fff;border:1px solid #7a8aa0;border-radius:8px;padding:7px 10px;width:100%}
+.inp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}.inp label{font-size:.9rem;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}.two .panel{margin-bottom:0}.two{margin-bottom:16px}
+td.n{text-align:right;color:var(--text);white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>Genomic DNA Isolation from Liver and Other Tissues: Interactive Lab</h1>
+  <p>Salt-precipitation (tail lysis) method. Choose a tissue, follow its DNA to the gel, and see what common mistakes do to your result.</p>
+  <nav class="row" id="nav" aria-label="Steps"></nav>
+</header>
+<main>
+  <div class="grid">
+    <div class="panel">
+      <canvas id="cv" role="img" aria-label="Animation of this step"></canvas>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="row">
+        <button id="back">Back</button><button id="replay">Replay</button><button id="next" class="go">Next step</button><button id="auto" aria-pressed="false">Play all</button>
+      </div>
+      <h3>Follow one molecule</h3>
+      <div class="row" id="follow" style="margin:6px 0 0"></div>
+      <p id="where" class="note" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="info" aria-live="polite"></div>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h2>Lysis master mix calculator</h2>
+      <div class="inp"><label>Number of samples<input type="number" id="ns" min="1" max="200" value="1"></label></div>
+      <table><thead><tr><th>Reagent</th><th style="text-align:right">Per sample</th><th style="text-align:right">Your mix + 10%</th></tr></thead><tbody id="mm"></tbody></table>
+      <p style="font-size:.88rem;margin-top:8px">Lysis buffer: 100 mM NaCl, 10 mM Tris–HCl pH 8.2, 2 mM EDTA. Keep the mix at room temperature, because SDS can come out of solution in the cold. Keep only the Proteinase K stock on ice. The extra 10% covers pipetting loss. Add 250 µL of the mix to each tube.</p>
+    </div>
+    <div class="panel">
+      <h2>NanoDrop calculator</h2>
+      <p style="font-size:.92rem">Blank with TE buffer, load 1 µL, then replace the example values with your readings. A260 is the value for a 10 mm path, as the instrument shows it.</p>
+      <div class="inp">
+        <label>A260<input type="number" id="a260" min="0" step="0.01" value="8"></label><label>A280<input type="number" id="a280" min="0" step="0.01" value="4.4"></label>
+        <label>A230<input type="number" id="a230" min="0" step="0.01" value="3.8"></label><label>Volume (µL)<input type="number" id="vol" min="0" value="50"></label>
+      </div>
+      <div class="stats" id="nd"></div><p class="note" id="ndm" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="panel tw">
+    <h2>What each reagent does</h2>
+    <table>
+      <tr><th>Reagent</th><th>Job</th></tr>
+      <tr><td>Tris–HCl, pH 8.2</td><td>Holds the pH where DNA is stable and Proteinase K works well</td></tr>
+      <tr><td>EDTA</td><td>Binds Mg²⁺ and Ca²⁺. DNases need these ions, so the DNA is protected</td></tr>
+      <tr><td>NaCl, 100 mM (in the lysis buffer)</td><td>Keeps the DNA double helix stable. Too dilute to precipitate protein</td></tr>
+      <tr><td>SDS</td><td>Dissolves cell and nuclear membranes and denatures proteins</td></tr>
+      <tr><td>Proteinase K</td><td>Digests proteins, including histones and DNases</td></tr>
+      <tr><td>Saturated NaCl</td><td>Salts out protein while DNA stays dissolved</td></tr>
+      <tr><td>Isopropanol</td><td>Makes DNA insoluble, so it precipitates</td></tr>
+      <tr><td>70% ethanol</td><td>Washes away salt and SDS while DNA stays insoluble</td></tr>
+      <tr><td>TE buffer</td><td>Dissolves the DNA. Tris holds the pH and EDTA blocks traces of DNase</td></tr>
+    </table>
+  </div>
+  <div class="panel tw">
+    <h2>Using another tissue</h2>
+    <table>
+      <tr><th>Tissue</th><th>What is different</th><th>What to change</th></tr>
+      <tr><td>Liver</td><td>Soft; rich in protein, RNA and nucleases</td><td>Work fast on ice; digest for 1–3 h</td></tr>
+      <tr><td>Spleen</td><td>Packed with small cells, so it has a lot of DNA</td><td>Use less tissue (about 10–20 mg), or the lysate becomes too thick</td></tr>
+      <tr><td>Muscle</td><td>Tough fibres; fewer nuclei per mg</td><td>Mince very finely; digest longer, overnight if needed</td></tr>
+      <tr><td>Tail (mouse)</td><td>Skin, cartilage and bone</td><td>Digest overnight; hair and bone will remain and are removed in the first spin</td></tr>
+    </table>
+    <p style="font-size:.88rem;margin-top:8px">The liver values are from the class protocol. The others are general guides: digest until no soft pieces remain.</p>
+  </div>
+  <div class="panel tw">
+    <h2>Troubleshooting</h2>
+    <table>
+      <tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr>
+      <tr><td>Pieces remain after digestion</td><td>Pieces too large, or time too short</td><td>Mince finer; extend the 56 °C step</td></tr>
+      <tr><td>Low A260/280 (below about 1.7)</td><td>Protein carried over</td><td>Leave some liquid above the protein pellet; repeat the salt step</td></tr>
+      <tr><td>High A260/280 (about 2.0) and a glow low on the gel</td><td>RNA in the sample</td><td>Treat with RNase A before the salt step</td></tr>
+      <tr><td>Low A260/230 (below 2.0)</td><td>Salt or SDS left behind</td><td>Repeat the 70% ethanol wash</td></tr>
+      <tr><td>Smear instead of a tight high band</td><td>DNA sheared, or cut by DNases</td><td>Do not vortex after adding isopropanol; keep tissue frozen or on ice</td></tr>
+      <tr><td>Pellet will not dissolve</td><td>Over-dried</td><td>Leave longer at 65 °C, or overnight at 4 °C</td></tr>
+    </table>
+    <p class="note"><b>Safety:</b> wear gloves, lab coat and eye protection. Take care with scalpel blades and put them in the sharps bin. Avoid breathing SDS powder. Isopropanol and ethanol catch fire easily: keep them away from flames. Treat animal tissue as biological waste.</p>
+  </div>
+  <div class="panel"><h2>Test yourself</h2><div id="quiz"></div><p id="score" class="note" aria-live="polite">Answer all five questions.</p></div>
+  <p style="font-size:.88rem;margin-bottom:16px">Volumes and times follow the class protocol for 50–100 mg of liver. Liquid levels are not to scale. Molecules are drawn hugely enlarged and in small numbers. Gel and absorbance results are typical examples, not measurements.</p>
+</main>
+<footer>© 2026 Dr. Amrendra Mishra, GITAM University</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={ts:'liver',dig:'full',rn:'no',tip:'careful',mx:'invert',wash:'yes'};
+const COL={R:'#5eead4',D:'#c4b5fd',P:'#fbbf24',L:'#a3e635',S:'#ffffff'};
+const NAME={R:'RNA',D:'DNA',P:'Protein',L:'Lipid',S:'Salt and SDS'};
+// name, tissue colour, lysate colour, digestion time shown, unit
+const TS={liver:['Liver','#a0463a','#b9804f',3,'h'],spleen:['Spleen','#87304a','#ad6258',2,'h'],muscle:['Muscle','#cf6158','#c4917a',16,'h (overnight)'],tail:['Tail (mouse)','#cfa691','#c9b59a',16,'h (overnight)']};
+const LAST=10;
+
+/* ---------- Text for each step ---------- */
+const pHere=()=>C.tip=='deep'||C.dig=='short',rHere=()=>C.rn=='no',cutR='Cut into tiny pieces by RNase A.',gonePel='Left behind with the protein pellet.';
+const STEPS=[
+{nav:'Mince',title:'Mince the tissue on ice',dur:9,
+ act:()=>[(C.ts=='spleen'?'Take about 10–20 mg of spleen':`Take 50–100 mg of ${C.ts}`)+' in a sterile petri dish on ice','Mince with a sterile scalpel into pieces of 1 mm³ or smaller','Move the pieces to a 1.5 mL nuclease-free tube'],
+ why:'Small pieces have more surface, so the lysis mix reaches the cells faster. Cutting also breaks cells and frees <b>DNases</b>, enzymes that destroy DNA. Cold slows them down.',
+ where:{D:'Inside the nuclei, wrapped around histone proteins.',R:'Inside the cells, mostly in ribosomes.',P:'Everywhere in the cells. Liver is especially rich in protein.',L:'In the cell and nuclear membranes.',S:'Not added yet.'},
+ choice:['ts','Which tissue are you using?',{liver:'Liver',spleen:'Spleen',muscle:'Muscle',tail:'Tail (mouse)'},{liver:'Soft and easy to digest, but full of nucleases: work quickly on ice.',spleen:'Many small cells, so much more DNA per mg. Use less tissue, or the lysate becomes too thick.',muscle:'Tough fibres and fewer nuclei per mg. Mince very finely and digest for longer.',tail:'Skin, cartilage and bone. Digest overnight. Hair and bone will not dissolve.'}]},
+{nav:'Lysis mix',title:'Add the lysis master mix',dur:8,
+ act:['Prepare the mix fresh at room temperature: 200 µL lysis buffer, 50 µL 10% SDS and 5 µL Proteinase K (20 mg/mL)','Keep only the Proteinase K stock on ice, and add it last','Add 250 µL to the tissue','Pipette gently to mix'],
+ why:'<b>SDS</b> dissolves the membranes and unfolds proteins. <b>Proteinase K</b> cuts the proteins up. <b>EDTA</b> takes away the Mg²⁺ that DNases need. <b>Tris</b> keeps the pH near 8, where DNA is stable.',
+ where:{D:'Still inside the tissue pieces.',R:'Still inside the tissue pieces.',P:'Still inside the tissue pieces.',L:'Membranes are starting to dissolve in SDS.',S:'Just added with the lysis mix.'}},
+{nav:'Digest',title:'Digest at 56 °C',dur:()=>C.dig=='full'?11:6,
+ act:()=>['Incubate at 56 °C '+({liver:'for 1–3 h',spleen:'for 1–3 h'}[C.ts]||'for longer than liver, overnight if needed'),'Vortex for 3–5 s every 10–15 min','Continue until no '+(C.ts=='tail'?'soft ':'')+'tissue pieces are visible'],
+ why:'Proteinase K works very well at 56 °C, and SDS makes it work faster by unfolding its targets. It digests the <b>histones</b>, so the DNA comes free, and the <b>DNases</b>, so the DNA stays safe.',
+ where:{D:()=>C.dig=='full'?'Released from the nuclei and free in the lysate.':'Much of it is still trapped in undigested tissue.',R:'Released into the lysate.',P:()=>C.dig=='full'?'Cut into smaller pieces.':'Only partly digested.',L:'Dissolved by SDS.',S:'Dissolved in the lysate.'},
+ choice:['dig','How long will you digest?',{full:'Until no pieces remain',short:'Only 15 min'},{full:'Correct. A clear lysate without lumps means the cells are open.',short:'Pieces of tissue remain. DNA is trapped inside them, and undigested protein will cause trouble later.'}]},
+{nav:'Salt',title:'Salt out the protein',dur:()=>rHere()?10:13,
+ act:()=>['Let the tube cool to room temperature for 1–2 min',...(rHere()?[]:['Add RNase A, mix gently and wait a few minutes at room temperature']),'Add 50 µL saturated NaCl','Mix by inverting 10–15 times','Leave on ice for 5 min'],
+ why:'The salt ions hold on to the water, so little is left to keep protein dissolved. Protein molecules stick to each other and turn the liquid <b>white and cloudy</b>. This is <b>salting out</b>. DNA is highly charged and stays dissolved. Most of the Proteinase K is removed here too.',
+ where:{D:'Still dissolved.',R:()=>rHere()?'Still dissolved.':cutR,P:'In the white cloud: clumping together.',L:'Much of it is trapped in the protein clumps with SDS.',S:'Very concentrated in the liquid.'},
+ choice:['rn','Optional extra: RNase A before the salt',{no:'No RNase (class protocol)',yes:'Add RNase A'},{no:'RNA stays in the sample and will precipitate with the DNA. This is acceptable for many uses, such as PCR.',yes:'RNase A cuts the RNA into tiny pieces, which do not precipitate well and are discarded later.'}]},
+{nav:'Spin 1',title:'Centrifuge to pellet the protein',dur:8,
+ act:['Spin at 13,200 rpm (about 17,900 × g) for 10 min at room temperature','Look for a white protein pellet','Keep the liquid on top: it holds your DNA'],
+ why:'The protein clumps are heavy and go to the bottom. DNA is still dissolved, so it stays in the <b>supernatant</b>. Notice that this time you throw away the pellet and keep the liquid.',
+ where:{D:()=>C.dig=='full'?'In the supernatant.':'Some is in the supernatant; the rest is lost in the undigested tissue.',R:()=>rHere()?'In the supernatant.':'In the supernatant, as tiny pieces.',P:'In the white pellet.',L:'Mostly in the pellet.',S:'Mostly in the supernatant.'}},
+{nav:'Transfer',title:'Transfer the supernatant',dur:9,
+ act:['Put 200 µL room-temperature isopropanol in a fresh 1.5 mL tube','Transfer the supernatant into it without touching the pellet','Discard the old tube with the protein pellet'],
+ why:'Any protein you pick up now will follow the DNA to the end. It is better to lose a little liquid than to disturb the pellet.',
+ where:{D:'Moved to the new tube with isopropanol.',R:()=>rHere()?'Moved to the new tube with the DNA.':'Moved to the new tube, as tiny pieces.',P:()=>pHere()?'Some has come across with your DNA.':gonePel,L:gonePel,S:'Much of it came across in the liquid.'},
+ choice:['tip','How deep will you pipette?',{careful:'Stop above the pellet',deep:'Take every last drop'},{careful:'Correct. A little liquid is left behind on purpose.',deep:'The tip has touched the pellet and picked up protein.'}]},
+{nav:'Precipitate',title:'Precipitate the DNA',dur:9,
+ act:['Close the tube and invert it gently 20 times','Watch for white threads','Do not vortex'],
+ why:'DNA phosphates are negatively charged and repel each other. Na⁺ covers these charges and isopropanol makes the liquid a poor solvent for DNA. The long strands come together as <b>white, stringy threads</b> that you can see.',
+ where:{D:()=>C.mx=='invert'?'In the white threads.':'In small white flakes: the long strands are broken.',R:()=>rHere()?'Precipitating with the DNA.':'Mostly still dissolved: the pieces are too small to precipitate well.',P:()=>pHere()?'Some precipitates with the DNA.':'Discarded with the old tube.',L:'Discarded with the old tube.',S:'Mostly dissolved, but some is trapped in the threads.'},
+ choice:['mx','How will you mix?',{invert:'Invert gently 20 times',vortex:'Vortex hard'},{invert:'Correct. The strands stay long and form visible threads.',vortex:'Strong mixing pulls long DNA apart. This is called shearing. You will see it on the gel.'}]},
+{nav:'Spin 2',title:'Centrifuge to collect the DNA',dur:8,
+ act:['Spin at 13,200 rpm for 10 min','Look for a small translucent pellet','Remove the supernatant without touching the pellet'],
+ why:'The threads are pushed to the bottom of the tube. Now the DNA is in the <b>pellet</b>, so this time you discard the liquid. Mark the outer side of the tube before spinning, because the pellet can be hard to see.',
+ where:{D:'In the pellet, low on the outer wall of the tube.',R:()=>rHere()?'In the pellet with the DNA.':'Discarded with the supernatant.',P:()=>pHere()?'Some is in the pellet.':'Discarded earlier.',L:'Discarded earlier.',S:'Most left with the supernatant; some is stuck to the pellet.'}},
+{nav:'Wash',title:'Wash with 70% ethanol',dur:()=>C.wash=='yes'?9:2.5,
+ act:['Add 200 µL ice-cold 70% ethanol','Invert gently 5–10 times','Spin at 13,200 rpm for 10 min and remove the ethanol'],
+ why:'DNA does not dissolve in 70% ethanol, but the 30% water in it dissolves the salt. Leftover salt and SDS can stop PCR and restriction enzymes from working.',
+ where:{D:'Still in the pellet.',R:()=>rHere()?'Still in the pellet with the DNA.':'Discarded earlier.',P:()=>pHere()?'Still in the pellet: washing does not remove it well.':'Discarded earlier.',L:'Discarded earlier.',S:()=>C.wash=='yes'?'Removed with the ethanol.':'Still stuck to the pellet.'},
+ choice:['wash','Is the wash really needed?',{yes:'Wash the pellet',skip:'Skip the wash'},{yes:'Correct. The salt leaves with the ethanol.',skip:'Salt and SDS stay in the sample. They lower A260/230 and can block PCR.'}]},
+{nav:'Dissolve',title:'Dry and dissolve in TE buffer',dur:10,
+ act:['Air-dry at 50 °C for 10–15 min, until there is no smell of ethanol; do not over-dry','Add 50 µL TE buffer','Keep at 65 °C for 1 h, or overnight at 4 °C; pipette gently, do not vortex','Store at 4 °C for daily use or −20 °C for long storage; avoid repeated freezing and thawing'],
+ why:'Genomic DNA is extremely long, so it dissolves slowly. Warmth helps. In TE, Tris keeps the pH at 8 and EDTA blocks any trace of DNase. A bone-dry pellet is very hard to dissolve.',
+ where:{D:()=>C.mx=='invert'?'Dissolved in TE as long strands.':'Dissolved in TE, but broken into shorter pieces.',R:()=>rHere()?'Dissolved with the DNA.':'Discarded earlier.',P:()=>pHere()?'Some is present in the sample.':'Discarded earlier.',L:'Discarded earlier.',S:()=>C.wash=='yes'?'Washed away.':'Dissolved with the DNA.'}},
+{nav:'Check',title:'Check your DNA',dur:7,
+ act:['Clean the NanoDrop pedestal and blank it with TE buffer','Load 1 µL; note ng/µL, A260/280 and A260/230','Run a gel: look for a tight band near the top'],
+ why:'DNA absorbs at 260 nm and protein at 280 nm, so A260/280 tells you about <b>purity</b>: about 1.8 is good. RNA pushes it towards 2.0. The gel shows <b>size</b>: whole genomic DNA is so long that it hardly moves from the well.',
+ where:{D:()=>C.mx=='invert'?'On the gel: a band near the top.':'On the gel: a smear running down from the top.',R:()=>rHere()?'On the gel: a broad glow near the bottom.':'None seen on the gel.',P:()=>pHere()?'Not stained on the gel, but it lowers A260/280.':'Very little left.',L:'Very little left.',S:()=>C.wash=='yes'?'Very little left.':'Not seen on the gel, but it lowers A260/230.'}}
+];
+
+/* ---------- Particles ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const Q=[];for(const[k,n]of[['L',10],['P',18],['S',18],['R',9],['D',8]])for(let i=0;i<n;i++)Q.push({k,i,a:rnd()*2-1,b:(i+rnd())/n,c:Q.length%12,r:k=='D'?(rnd()-.5)*1.6:rnd()*6.28,s:rnd()*6.28});
+const EMPTY=462,hw=y=>y<300?60:Math.max(20,60-38*(y-300)/140);
+const at=(q,y0,y1)=>{const y=y0+q.b*(y1-y0);return[q.a*(hw(y)-(q.k=='D'?24:13)),y,1]};
+// Tissue pieces resting in the tube: [x, y]
+const PC=[[-9,436],[10,434],[-17,417],[1,418],[19,416],[-24,399],[-6,400],[13,399],[28,397],[-15,382],[5,381],[23,380]];
+const LEFT=[0,1,3,6]; // pieces that stay when digestion is too short
+const LV={lys:325,salt:300,iso:262,te:395};
+const kept=q=>q.k=='D'?C.dig=='full'||q.i<3:q.k=='R'?q.i>0:q.k=='S'?q.i%3>0:q.k=='P'?(C.tip=='deep'&&q.i<6)||(C.dig=='short'&&q.i<3):false;
+const inPel=q=>kept(q)&&(q.k!='S'||q.i%2>0)&&(q.k!='R'||rHere());
+const L={
+ tissue:q=>{const[x,y]=PC[q.c];return[x+q.a*4,y+(q.b-.5)*8,q.k=='S'?0:.55]},
+ mix:l=>q=>{const v=at(q,l+14,436);if(C.dig=='short'&&q.k=='D'&&q.i>2){const[x,y]=PC[LEFT[q.i%4]];return[x+q.a*4,y,.55]}return v},
+ spun:q=>q.k=='P'||q.k=='L'?[2+q.a*17,424+q.b*14,1]:C.dig=='short'&&q.k=='D'&&q.i>2?[q.a*10,430,.55]:at(q,LV.salt+14,404),
+ fresh:q=>{const v=at(q,LV.iso+14,436);if(!kept(q))v[2]=0;return v},
+ clump:q=>{const v=L.fresh(q);if(inPel(q)&&q.k!='S'){v[0]=q.a*24;v[1]=315+q.b*75}return v},
+ pellet:q=>[8+q.a*6,430+q.b*10,inPel(q)?1:0],
+ dry:q=>{const v=L.pellet(q);if(q.k=='S'&&C.wash=='yes')v[2]=0;return v},
+ final:q=>{const v=at(q,407,438);v[2]=L.dry(q)[2];return v}
+};
+const cl=v=>v<0?0:v>1?1:v,seg=(p,a,b)=>{const x=cl((p-a)/(b-a));return x*x*(3-2*x)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+const mix=(A,B,k)=>q=>{const a=A(q),b=B(q);return a.map((v,i)=>lerp(v,b[i],k))};
+
+/* ---------- Drawing ---------- */
+const cv=$('cv'),g=cv.getContext('2d');let T=0,follow='';
+const CLEAR='#7cc4ee',HOT='#fdba74';
+function txt(x,y,s,o={}){g.save();g.globalAlpha=o.al??1;g.font=`${o.b?'600 ':''}${o.z||13.5}px -apple-system,"Segoe UI",Roboto,sans-serif`;g.textAlign=o.c||'left';
+ g.fillStyle=o.f||'#f1f5f9';s.split('\n').forEach((l,i)=>g.fillText(l,x,y+i*17));g.restore()}
+function ptr(x1,y,s,col,al=1){g.save();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x1,y);g.lineTo(224,y);g.stroke();g.restore();txt(229,y+5,s,{al})}
+function shape(cx){g.beginPath();g.moveTo(cx-60,122);g.lineTo(cx-60,300);g.lineTo(cx-22,440);g.quadraticCurveTo(cx,466,cx+22,440);g.lineTo(cx+60,300);g.lineTo(cx+60,122)}
+function liquid(cx,layers){g.save();shape(cx);g.clip();for(const[y0,y1,c,al=.5]of layers){if(y1<=y0||al<=0)continue;g.globalAlpha=al;g.fillStyle=c;g.fillRect(cx-62,y0,124,y1-y0);g.globalAlpha=al*.9;g.fillStyle='#fff';g.fillRect(cx-62,y0,124,1.5)}g.restore()}
+function glass(cx,closed,al=1){g.save();g.globalAlpha=al;shape(cx);g.strokeStyle='#cbd5e1';g.lineWidth=2.5;g.stroke();
+ g.fillStyle='#cbd5e1';g.fillRect(cx-66,117,132,6);
+ if(closed){g.fillStyle='#94a3b8';g.fillRect(cx-66,104,132,13)}else{g.fillStyle='#94a3b8';g.save();g.translate(cx-66,117);g.rotate(-1.9);g.fillRect(0,-6,60,11);g.restore()}
+ g.globalAlpha=al*.18;g.fillStyle='#fff';g.fillRect(cx-50,130,8,165);g.restore()}
+function wavy(len,amp,ph=0,n=3){g.beginPath();for(let x=-len/2;x<=len/2;x+=1.5)g.lineTo(x,amp*Math.sin(x/len*n*6.28+ph));g.stroke()}
+function parts(cx,pos,{w=2.5,frag=0,jit=0,one=1,top=0}={}){g.save();if(cx){shape(cx);g.clip()}for(const q of Q){let[x,y,al]=pos(q);if(al<.02)continue;
+ const f=follow&&follow!=q.k?.13:1;x+=cx+Math.sin(T*1.3+q.s)*w+Math.sin(T*31+q.s*9)*jit;y=Math.max(y,Math.min(top,430)+5+q.b*6)+Math.cos(T*1.1+q.r)*w*.7+Math.cos(T*27+q.s*5)*jit;
+ g.save();g.globalAlpha=al*f*one;g.translate(x,y);g.rotate(q.r+(w>1?Math.sin(T*.6+q.s)*.35:0));g.strokeStyle=g.fillStyle=COL[q.k];g.lineCap='round';
+ if(follow==q.k){g.shadowColor=COL[q.k];g.shadowBlur=9}
+ if(q.k=='D'){const z=lerp(.85,.45,cl((y-370)/50))*(C.mx=='vortex'&&cur>6?.6:1);g.scale(z,z)}
+ if((q.k=='R'&&frag<.05)||q.k=='D'){g.save();g.shadowBlur=0;g.strokeStyle='#0a1a2c';g.globalAlpha*=.65;g.lineWidth=5;if(q.k=='R')wavy(24,3.2);else{wavy(46,4,0,3);wavy(46,4,3.14,3)}g.restore()}
+ if(q.k=='R'){g.lineWidth=2.6;if(frag<.05)wavy(24,3.2);else for(const j of[-1,0,1]){g.save();g.translate(j*(8+frag*4),j*q.a*frag*7);g.rotate(j*frag*q.b*2);wavy(7,2,j,1);g.restore()}}
+ else if(q.k=='D'){g.lineWidth=2;wavy(46,4,0,3);wavy(46,4,3.14,3);g.lineWidth=1;g.beginPath();for(const X of[-19,-11.5,-4,4,11.5,19]){g.moveTo(X,-3.5);g.lineTo(X,3.5)}g.stroke()}
+ else if(q.k=='P'){g.beginPath();g.arc(0,0,4.6,0,7);g.arc(4.5,2.5,3.2,0,7);g.fill()}
+ else if(q.k=='L'){g.beginPath();g.arc(0,-3,2.8,0,7);g.fill();g.lineWidth=1.3;g.beginPath();g.moveTo(-1.2,0);g.lineTo(-1.6,7);g.moveTo(1.2,0);g.lineTo(1.6,7);g.stroke()}
+ else{g.beginPath();g.arc(0,0,1.9,0,7);g.fill()}
+ g.restore()}g.restore()}
+function pip(x,y,col,fill=1){g.save();const tip=()=>{g.beginPath();g.moveTo(x-2,y);g.lineTo(x-9,y-85);g.lineTo(x+9,y-85);g.lineTo(x+2,y);g.closePath()};
+ g.fillStyle='#e2e8f022';tip();g.fill();g.save();tip();g.clip();g.globalAlpha=.75;g.fillStyle=col;g.fillRect(x-10,y-72*fill,20,72*fill);g.restore();g.strokeStyle='#e2e8f0';g.lineWidth=1.6;tip();g.stroke();
+ g.fillStyle='#64748b';g.fillRect(x-12,y-400,24,316);g.fillStyle='#475569';g.fillRect(x-12,y-92,24,8);g.restore()}
+function pour(p,a,b,cx,col,label,level){if(p<a-.1||p>b+.1)return;const inn=seg(p,a-.1,a),out=seg(p,b,b+.1),y=104-130*(1-inn)-130*out,k=cl((p-a)/(b-a));
+ pip(cx,y,col,1-k);if(p>=a&&p<=b){g.save();g.fillStyle=col;const n=5;for(let i=0;i<n;i++){const f=(T*1.6+i/n)%1;g.beginPath();g.arc(cx,108+f*Math.max(0,level-108),3.2,0,7);g.fill()}g.restore()}
+ txt(cx+22,34,label,{b:1,al:Math.min(inn,1-out)})}
+function suck(p,a,b,cx,col){if(p<a-.12||p>=b+.08)return;const y=lerp(-10,436,seg(p,a-.12,a)-seg(p,b,b+.08));pip(cx-12,y,col,cl((p-a)/(b-a)))}
+function rotor(p,a,b,force,min){const al=seg(p,a-.04,a+.02)*(1-seg(p,b,b+.05));if(al<=0)return;const x=335,y=66;g.save();g.globalAlpha=al;g.fillStyle='#1b263b';g.strokeStyle='#94a3b8';g.lineWidth=2;g.beginPath();g.arc(x,y,48,0,7);g.fill();g.stroke();
+ g.translate(x,y);g.rotate(still?0:T*14);for(let i=0;i<6;i++){g.rotate(Math.PI/3);g.fillStyle=i?'#64748b':'#e0457f';g.fillRect(-5,14,10,26)}g.fillStyle='#cbd5e1';g.beginPath();g.arc(0,0,8,0,7);g.fill();g.restore();
+ txt(x,134,force,{c:'center',b:1,al});txt(x,152,`${Math.round(cl((p-a)/(b-a))*min)} of ${min} min`,{c:'center',al})}
+function pelletBlob(cx,al){if(al<=0)return;g.save();g.globalAlpha=al*.4;g.fillStyle='#e2e8f0';g.beginPath();g.ellipse(cx+9,437,13,8,-.5,0,7);g.fill();g.restore()}
+// White precipitate: al = how much has formed, k = how far it has been spun down to the pellet
+function cloud(cx,al,k,top){if(al<=0)return;g.save();shape(cx);g.clip();
+ for(let i=0;i<30;i++){const y0=top+14+(i*61%100)/100*(436-top),x0=((i*37%100)/50-1)*hw(y0)*.8;
+  const x=cx+lerp(x0+Math.sin(T*.5+i*1.7)*7,8,k),y=lerp(y0+Math.cos(T*.4+i)*6,437,k),r=lerp((20+i%5*4)*(.45+.55*al),9,k),G=g.createRadialGradient(x,y,0,x,y,r);
+  G.addColorStop(0,'#ffffffcc');G.addColorStop(.5,'#ffffff66');G.addColorStop(1,'#ffffff00');g.globalAlpha=al*lerp(.55,.12,k);g.fillStyle=G;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ g.restore()}
+const q0=l=>l<EMPTY-2?l:0;
+const wait=(p,a,b,s)=>txt(229,440,s,{al:seg(p,a,b)});
+
+const lys=()=>TS[C.ts][2],rf=()=>rHere()?0:1;
+function piece(x,y,r,i){if(r<.5)return;g.save();g.translate(x,y);g.rotate(i*1.9);g.fillStyle=TS[C.ts][1];g.strokeStyle='#00000055';g.lineWidth=1;g.beginPath();for(let a=0;a<7;a++){const R=r*(1+.22*Math.sin(a*2.7+i*1.3));g.lineTo(R*Math.cos(a*.898),R*Math.sin(a*.898)*.85)}g.closePath();g.fill();g.stroke();g.fillStyle='#ffffff30';g.beginPath();g.arc(-r*.25,-r*.25,r*.25,0,7);g.fill();g.restore()}
+function pieces(cx,k){PC.forEach(([x,y],i)=>{const stay=C.dig=='short'&&LEFT.includes(i);piece(cx+x,y,10*(1-k*(stay?.2:1)),i)})}
+function left(cx){if(C.dig=='short')for(const i of LEFT)piece(cx+PC[i][0],PC[i][1],8,i)}
+function heat(cx,al,label){if(al<=0)return;g.save();g.globalAlpha=al;g.fillStyle='#475569';g.beginPath();g.roundRect(cx-88,352,176,122,8);g.fill();g.fillStyle='#0f172a';g.beginPath();g.moveTo(cx-52,352);g.lineTo(cx-27,444);g.quadraticCurveTo(cx,472,cx+27,444);g.lineTo(cx+52,352);g.fill();
+ g.strokeStyle=HOT;g.lineWidth=2;for(const x of[-80,-68]){g.beginPath();for(let y=0;y<40;y+=3)g.lineTo(cx+x+Math.sin(y/7+T*3)*4,344-y);g.stroke()}g.restore();txt(cx,492,label,{c:'center',b:1,f:HOT,al})}
+function ice(cx,al,w=95,y=400){if(al<=0)return;g.save();g.globalAlpha=al*.75;for(let i=0;i<22;i++){const x=cx-w+(i*47%100)/100*2*w,Y=y+(i*31%100)/100*66;g.save();g.translate(x,Y);g.rotate(i);g.fillStyle=i%2?'#bae6fd':'#7dd3fc';g.globalAlpha=al*.4;g.fillRect(-11,-9,22,18);g.strokeStyle='#e0f2fe';g.strokeRect(-11,-9,22,18);g.restore()}g.restore()}
+// Rock the whole tube to show gentle inversion
+function rock(on,f){g.save();if(on){g.translate(150,300);g.rotate(Math.sin(T*3.2)*.42);g.translate(-150,-300)}f();g.restore()}
+function protein(cx,al){if(al<=0)return;g.save();shape(cx);g.clip();g.globalAlpha=al*.92;g.fillStyle='#f1f5f9';g.beginPath();g.ellipse(cx,446,34,22,0,0,7);g.fill();for(let i=0;i<7;i++){g.beginPath();g.ellipse(cx-24+i*8,427+(i*5%4),7,5,0,0,7);g.fill()}g.restore()}
+// White DNA threads: al = how much has formed, k = how far spun down, short flakes if sheared
+function threads(cx,al,k){if(al<=0)return;const sh=C.mx=='vortex';g.save();shape(cx);g.clip();g.lineCap='round';g.strokeStyle='#fff';
+ for(let i=0;i<(sh?46:13);i++){const x0=cx+((i*37%100)/50-1)*(sh?38:30),y0=sh?285+(i*61%100)*1.35:292+(i*43%100)*.35,n=sh?3:46,s=lerp(1,.14,k);g.globalAlpha=al*(sh?.9:.85)*(1-k*.8);g.lineWidth=lerp(sh?2.6:3,1.2,k);g.beginPath();
+  for(let j=0;j<n;j++){const u=j/46,X=x0+Math.sin(u*9+i*1.7+T*.5)*15*Math.min(1,.3+u)+Math.sin(u*23+i)*4,Y=y0+u*105;g.lineTo(lerp(cx+8,cx+8+(X-cx)*.2,k)*k+X*(1-k),lerp(Y,434+(Y-350)*.07,k))}g.stroke()}
+ g.restore()}
+function shake(p,on){return on?Math.sin(T*34)*4:0}
+const DRAW=[
+p=>{const m=seg(p,.1,.5),mv=i=>seg(p,.56+i*.022,.66+i*.022),dx=112,dy=330,tb=seg(p,.44,.54);
+ ice(dx,1,100,343);g.save();g.fillStyle='#cbd5e122';g.strokeStyle='#cbd5e1';g.lineWidth=2.5;g.beginPath();g.ellipse(dx,dy,98,36,0,0,7);g.fill();g.stroke();g.beginPath();g.ellipse(dx,dy+9,98,36,0,.05,3.09);g.stroke();g.restore();
+ if(m<.02){g.save();g.fillStyle=TS[C.ts][1];g.strokeStyle='#00000055';g.beginPath();if(C.ts=='tail')g.roundRect(dx-62,dy-9,124,15,8);else g.ellipse(dx,dy-4,48,21,-.08,0,7);g.fill();g.stroke();g.fillStyle='#ffffff2a';g.beginPath();g.ellipse(dx-12,dy-11,20,5,-.1,0,7);g.fill();g.restore()}
+ else PC.forEach(([x,y],i)=>{const a=i%4-1.5,b=(i/4|0)-1,k=mv(i),sx=dx+a*lerp(19,36,m),sy=dy-4+b*lerp(11,17,m),ex=320+x,Y=lerp(sy,y,k)-Math.sin(k*3.14)*(sy-40)*.9;piece(lerp(sx,ex,k),Y,lerp(lerp(14,9.5,m),10,k),i)});
+ glass(320,false,tb);
+ if(p>.05&&p<.55){const a=Math.min(seg(p,.05,.1),1-seg(p,.5,.55)),sx=dx-45+((p*9)%1)*90,sy=dy-8-Math.abs(Math.sin(p*56))*26;g.save();g.globalAlpha=a;g.translate(sx,sy);g.rotate(.5);g.fillStyle='#e2e8f0';g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(13,-20,8,-46);g.lineTo(-3,-46);g.closePath();g.fill();g.fillStyle='#64748b';g.fillRect(-4,-140,13,96);g.restore()}
+ if(held)txt(210,50,'Tissue is ready. Click “Mince the tissue” to begin.',{c:'center',b:1,z:14.5});
+ txt(dx,258,TS[C.ts][0],{c:'center',b:1,al:1-seg(p,.05,.12)});txt(dx,442,'Petri dish on ice',{c:'center'});txt(320,490,'1.5 mL tube',{c:'center',al:tb})},
+p=>{const cx=lerp(320,150,seg(p,0,.12)),l=lerp(EMPTY,LV.lys,seg(p,.2,.42));
+ liquid(cx,[[l,EMPTY,CLEAR,.35],[l,EMPTY,lys(),.25*seg(p,.45,1)]]);pieces(cx,0);parts(cx,q=>{const v=L.tissue(q);if(q.k=='S'){const w=at(q,l+14,436);w[2]=seg(p,.4,.55);return w}return v},{w:.8,top:q0(l)});glass(cx);
+ pour(p,.2,.42,150,CLEAR,'250 µL lysis mix',l);ptr(188,395,TS[C.ts][0]+' pieces',COL.L,seg(p,.5,.62));ptr(205,345,'SDS, Proteinase K,\nEDTA, Tris, NaCl','#7dd3fc',seg(p,.62,.75))},
+p=>{const full=C.dig=='full',k=seg(p,.12,.82),kk=full?k:k*.99,vx=p>.14&&p<.85&&(p*7)%1<.22,cx=150+shake(p,vx),H=TS[C.ts],f=cl((p-.1)/.75);
+ heat(150,seg(p,0,.08),'Heating block: 56 °C');liquid(cx,[[LV.lys,EMPTY,CLEAR,.35*(1-k)],[LV.lys,EMPTY,lys(),.25+.35*k]]);pieces(cx,kk);
+ parts(cx,mix(q=>{const v=q.k=='S'?at(q,LV.lys+14,436):L.tissue(q);return v},L.mix(LV.lys),k),{w:.8+k*1.8});glass(cx,true);
+ txt(229,150,full?`${Math.round(f*H[3]*2)/2} ${H[4]}`:`${Math.round(f*15)} min`,{b:1,z:20});if(vx)txt(229,180,'Vortex briefly',{});
+ ptr(205,340,full?'DNA is free:\nhistones digested':'Tissue pieces remain:\nDNA trapped inside',full?COL.D:'#fda4af',seg(p,.84,.94))},
+u=>{const r=!rHere(),p=r?cl((u-.24)/.76):u,f=r?seg(u,.1,.2):0,l=lerp(LV.lys,LV.salt,seg(p,.1,.22)),m=seg(p,.26,.62),rk=p>.3&&p<.56&&!still,ic=seg(p,.58,.66);
+ ice(150,ic);rock(rk,()=>{liquid(150,[[l,EMPTY,lys(),.6],[l,EMPTY,'#fff',.3*m]]);left(150);cloud(150,m,0,l);parts(150,mix(L.mix(LV.lys),L.mix(LV.salt),seg(p,.1,.3)),{frag:f});glass(150,p>.28)});
+ if(r&&u<.24){pour(u,.03,.08,150,'#a7f3d0','RNase A',LV.lys);ptr(205,350,'RNA cut into\ntiny pieces',COL.R,seg(u,.13,.17)*(1-seg(u,.21,.24)))}else pour(p,.1,.22,150,'#e2e8f0','50 µL saturated NaCl',l);if(rk)txt(262,200,'Invert\n10–15 times',{b:1});if(ic>0)txt(150,490,'On ice: 5 min',{c:'center',b:1,al:ic});ptr(208,325,'White cloud:\nprotein salted out','#f8fafc',seg(p,.7,.82))},
+p=>{const k=seg(p,.12,.62);liquid(150,[[LV.salt,EMPTY,lys(),lerp(.6,.32,k)],[LV.salt,EMPTY,'#fff',.3*(1-k)]]);cloud(150,1-seg(p,.5,.66),k,LV.salt);protein(150,seg(p,.4,.66));if(k<.9)left(150);else if(C.dig=='short')for(const x of[-8,8])piece(150+x,434,7,x+9);
+ parts(150,mix(L.mix(LV.salt),L.spun,k),{frag:rf(),w:2});glass(150,true);rotor(p,.05,.68,'17,900 × g',10);
+ ptr(208,345,rHere()?'Supernatant:\nDNA and RNA':'Supernatant:\nDNA',COL.D,seg(p,.74,.86));ptr(180,432,'White protein pellet','#f8fafc',seg(p,.8,.92))},
+p=>{const s=seg(p,0,.14),o=lerp(150,95,s),n=300,deep=C.tip=='deep',d=deep?432:398,dr=seg(p,.32,.5),dis=seg(p,.7,.88);
+ const top=lerp(LV.salt,deep?438:404,dr),nl=lerp(355,LV.iso,dis);
+ liquid(o,[[top,EMPTY,lys(),.32]]);protein(o,deep?1-.3*dr:1);if(C.dig=='short')for(const x of[-8,8])piece(o+x,434,7,x+9);
+ g.save();g.globalAlpha=s;liquid(n,[[nl,EMPTY,'#dbeafe',.32*s],[nl,EMPTY,lys(),.14*dis]]);g.restore();
+ const e=seg(p,.18,.3),up=seg(p,.5,.58),ov=seg(p,.58,.66),dn=seg(p,.64,.7),off=seg(p,.88,.98);
+ const tx=lerp(o,n,ov),ty=lerp(lerp(lerp(40,d,e),100,up),200,dn)-off*190;if(p>.16&&off<1)pip(tx,ty,lys(),dr*(1-dis));
+ parts(0,q=>{const A=L.spun(q);A[0]+=o;if(!kept(q)){if(q.k=='R'||q.k=='S')A[1]=lerp(A[1],Math.max(A[1],(deep?440:408)+q.b*6),dr);return A}const B=[tx+q.a*3,ty-8-q.b*52,1],D=L.fresh(q);D[0]+=n;return mix(()=>mix(()=>A,()=>B,dr)(),()=>D,dis)(q)},{w:dr>0&&dis<1?1:2,frag:rf()});
+ glass(o);glass(n,false,s);txt(o,486,'Protein: discard',{c:'center',al:s});txt(n,486,'New tube',{c:'center',b:1,al:s});
+ txt(300,342,'200 µL\nisopropanol',{c:'center',al:s*(1-seg(p,.64,.7))});if(deep)txt(200,250,'Tip touched\nthe pellet!',{c:'center',f:'#fda4af',b:1,al:seg(p,.3,.4)*(1-seg(p,.66,.7))})},
+p=>{const cx=lerp(300,150,seg(p,0,.12)),m=seg(p,.24,.75),v=C.mx=='vortex',on=p>.18&&p<.7&&!still,x=cx+(v?shake(p,on)*1.6:0);
+ rock(on&&!v,()=>{liquid(x,[[LV.iso,EMPTY,'#dbeafe',.32],[LV.iso,EMPTY,lys(),.14]]);parts(x,mix(L.fresh,v?L.fresh:L.clump,m),{frag:rf(),one:1-.45*m});threads(x,m,0);glass(x,p>.14)});
+ if(on)txt(262,200,v?'Vortex hard':'Invert gently\n20 times',{b:1,f:v?'#fda4af':undefined});ptr(200,335,v?'Small flakes:\nDNA is sheared':'White threads:\nyour DNA!',v?'#fda4af':COL.D,seg(p,.76,.88))},
+p=>{const k=seg(p,.1,.5),r=seg(p,.74,.88),l=lerp(LV.iso,EMPTY,r);
+ liquid(150,[[l,EMPTY,'#dbeafe',.32],[l,EMPTY,lys(),.14]]);threads(150,1-seg(p,.46,.6),k);pelletBlob(150,seg(p,.4,.55));
+ parts(150,q=>{const st=!inPel(q),v=mix(C.mx=='vortex'?L.fresh:L.clump,L.pellet,st?0:k)(q);if(st)v[2]*=1-r;return v},{w:lerp(2.5,.5,k),top:q0(l),frag:rf()});glass(150,p<.58);rotor(p,.05,.54,'17,900 × g',10);suck(p,.74,.88,150,'#dbeafe');
+ ptr(178,430,'Translucent DNA pellet',COL.D,seg(p,.54,.64));if(p>.64)txt(229,300,'Remove the\nsupernatant',{al:seg(p,.64,.72)})},
+p=>{if(C.wash=='skip'){pelletBlob(150,1);parts(150,L.pellet,{w:.5});glass(150);ptr(178,430,'Salt still in the pellet','#fda4af',seg(p,.1,.6));return}
+ const l=p<.6?lerp(EMPTY,325,seg(p,.12,.26)):lerp(325,EMPTY,seg(p,.82,.94)),rk=p>.3&&p<.5&&!still;
+ rock(rk,()=>{liquid(150,[[l,EMPTY,'#a5b4fc',.38]]);pelletBlob(150,1);parts(150,q=>{const A=L.pellet(q);if(q.k!='S')return A;const v=mix(()=>A,()=>at(q,340,425),seg(p,.3,.5))(q);v[2]=A[2]*(1-seg(p,.82,.94));return v},{w:.6,top:q0(l)});glass(150,p>.28&&p<.76)});
+ pour(p,.12,.26,150,'#a5b4fc','200 µL cold 70% ethanol',l);if(rk)txt(262,200,'Invert gently\n5–10 times',{b:1});rotor(p,.53,.75,'17,900 × g',10);suck(p,.82,.94,150,'#a5b4fc');
+ if(p>.74)txt(229,300,'Salt leaves with\nthe ethanol',{al:seg(p,.74,.82)});ptr(178,430,'Clean DNA pellet',COL.D,seg(p,.94,1))},
+p=>{const l=lerp(EMPTY,LV.te,seg(p,.4,.5)),k=seg(p,.58,.86),h1=seg(p,0,.05)*(1-seg(p,.3,.36)),h2=seg(p,.52,.58);
+ heat(150,h1,'Dry at 50 °C');heat(150,h2,'65 °C for 1 h');liquid(150,[[l,EMPTY,CLEAR,.45]]);pelletBlob(150,1-k);
+ if(h1>0){g.save();g.globalAlpha=h1*.7;g.strokeStyle='#a5b4fc';g.lineWidth=2;for(const x of[-22,0,22]){g.beginPath();for(let y=0;y<60;y+=3)g.lineTo(150+x+Math.sin(y/8+T*3)*4,100-y);g.stroke()}g.restore();txt(229,60,'Ethanol evaporates',{al:h1});txt(229,78,'10–15 min',{al:h1})}
+ parts(150,mix(L.dry,L.final,k),{w:.5+k});glass(150,p>.52);pour(p,.4,.5,150,CLEAR,'50 µL TE buffer',l);ptr(184,412,C.mx=='vortex'?'Broken DNA in TE':'Long DNA in TE',C.mx=='vortex'?'#fda4af':COL.D,seg(p,.84,.94))},
+p=>{const s=seg(p,0,.15),cx=lerp(150,75,s),run=seg(p,.2,.88);liquid(cx,[[LV.te,EMPTY,CLEAR,.45]]);parts(cx,L.final,{w:1.5});glass(cx);
+ g.save();g.globalAlpha=s;g.fillStyle='#1e2a52';g.strokeStyle='#64748b';g.lineWidth=1.5;g.fillRect(165,120,190,300);g.strokeRect(165,120,190,300);
+ const X=[200,260,320];g.fillStyle='#050912';for(const x of X)g.fillRect(x-19,130,38,7);
+ const band=(x,y,h,al)=>{g.save();g.globalAlpha=al*seg(p,.2,.35);g.fillStyle='#fdba74';g.shadowColor='#fb923c';g.shadowBlur=8;g.fillRect(x-18,140+(y-140)*run-h/2,36,h);g.restore()};
+ const smear=(x,y0,y1,pk,al)=>{const a=140+(y0-140)*run,b=140+(y1-140)*run;if(b-a<2)return;const G=g.createLinearGradient(0,a,0,b);G.addColorStop(0,'#fdba7400');G.addColorStop(pk,'#fdba74');G.addColorStop(1,'#fdba7400');g.save();g.globalAlpha=al*seg(p,.2,.4);g.fillStyle=G;g.fillRect(x-18,a,36,b-a);g.restore()};
+ for(const y of[185,205,226,250,280,320,370])band(X[0],y,3,.65);
+ band(X[1],165,9,1);const y=C.dig=='short'?.4:1;if(C.mx=='vortex')smear(X[2],150,320,.22,.85*y);else band(X[2],165,C.dig=='short'?5:9,y);if(rHere())smear(X[2],325,412,.55,.5);
+ g.restore();const t=(x,a)=>txt(x,112,a,{c:'center',al:s,z:13});t(X[0],'Ladder');t(X[1],'Good');t(X[2],'Yours');
+ const a=seg(p,.86,1);txt(361,163,'Genomic\nDNA',{al:a,z:12.5});if(rHere())txt(361,378,'RNA',{al:a,f:COL.R,b:1});
+ txt(260,442,'DNA runs downwards',{c:'center',al:s});txt(260,460,'(towards the + electrode)',{c:'center',al:s});txt(cx,486,'Your sample',{c:'center',al:s})}
+];
+
+/* ---------- Controls ---------- */
+let cur=0,p=0,auto=false,hold=0,held=false;
+const val=v=>typeof v=='function'?v():v,dur=()=>val(STEPS[cur].dur);
+function results(){
+ const d=C.tip=='deep',s=C.dig=='short',v=C.mx=='vortex',w=C.wash=='skip',r=rHere(),a=d&&s?1.4:d?1.5:s?1.6:r?1.9:1.8,b=w?.9:d?1.7:2.1,m=[];
+ if(s)m.push('<b>Low yield:</b> digestion was too short, so much of the DNA stayed in the tissue pieces. Undigested protein also lowers A260/280.');
+ if(d)m.push('<b>Protein</b> was picked up from the pellet, so A260/280 is low.');
+ if(v)m.push('<b>The DNA is sheared:</b> a smear replaces the tight band. Absorbance cannot show this, so always run a gel.');
+ if(w)m.push('<b>Salt and SDS</b> were not washed away, so A260/230 is low. PCR may fail.');
+ const bad=m.length;if(r)m.push('<b>Some RNA is present</b>, seen as a glow low on the gel. This is normal when no RNase is used'+(d||s?'.':', and it raises A260/280 a little.')+' It also makes the NanoDrop reading for DNA too high.');
+ return`<h3>Your result</h3><div class="stats"><div class="${a<1.7?'bad':''}">A260/280<b>${a.toFixed(1)}</b>pure DNA: about 1.8</div><div class="${b<2?'bad':''}">A260/230<b>${b.toFixed(1)}</b>pure DNA: 2.0–2.2</div><div class="${v||s?'bad':''}">DNA on gel<b>${[s&&'Low',v&&'Sheared'].filter(Boolean).join(', ')||'Intact'}</b>expected: tight high band</div></div>`
+ +(m.length?`<ul style="margin-top:12px">${m.map(x=>`<li>${x}</li>`).join('')}</ul>`:'')
+ +(bad?'<div class="row"><button id="reset" class="go">Start again with the correct method</button></div>':'<p class="note">Well done: good genomic DNA, ready for PCR. Now go back, make a mistake at step 3, 6, 7 or 9, and see what changes.'+(r?' Or add RNase A at step 4.':'')+'</p>')}
+function info(){
+ const s=STEPS[cur];let h=`<h2>${cur+1}. ${s.title}</h2><h3>What you do</h3><ul>${val(s.act).map(x=>`<li>${x}</li>`).join('')}</ul><h3>Why it works</h3><p>${s.why}</p>`;
+ if(s.choice){const[k,q,o,m]=s.choice;h+=`<div class="choice"><b>${q}</b><div class="row">${Object.entries(o).map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${C[k]==v}">${t}</button>`).join('')}</div><p style="margin-top:8px">${m[C[k]]}</p></div>`}
+ if(cur==LAST)h+=results();
+ $('info').innerHTML=h;
+ [...$('nav').children].forEach((b,i)=>i==cur?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+ $('back').disabled=cur==0;$('next').disabled=cur==LAST;where()}
+function where(){
+ [...$('follow').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==follow));
+ $('where').innerHTML=follow?`<b>${NAME[follow]}:</b> ${val(STEPS[cur].where[follow])}`:'Choose a molecule to highlight it and see where it is at the end of this step.'}
+// Step 1 waits with the tissue in the dish until the student starts
+function setHeld(v){held=v;$('next').textContent=v?'Mince the tissue':'Next step';$('replay').disabled=v}
+function go(i,at=0,run=auto){cur=i;setHeld(i==0&&!at&&!run);p=still&&!held?1:at;hold=0;info();if(still)frame()}
+function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);$('auto').textContent=v?'Pause':'Play all'}
+$('nav').innerHTML=STEPS.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.nav}</button>`).join('');
+$('follow').innerHTML=Object.keys(NAME).reverse().sort((a,b)=>'DRPLS'.indexOf(a)-'DRPLS'.indexOf(b)).map(k=>`<button data-f="${k}"><i style="background:${COL[k]}"></i>${NAME[k]}</button>`).join('');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){setAuto(false);go(+b.dataset.i)}};
+$('follow').onclick=e=>{const b=e.target.closest('button');if(b){follow=follow==b.dataset.f?'':b.dataset.f;where();if(still)frame()}};
+$('back').onclick=()=>{setAuto(false);go(cur-1)};$('next').onclick=()=>{if(held){go(0,0,true);return}setAuto(false);go(cur+1)};$('replay').onclick=()=>go(cur,0,true);if(still)$('auto').hidden=true;
+$('auto').onclick=()=>{setAuto(!auto);if(auto&&(held||cur==LAST&&p>=1))go(0)};
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='reset'){Object.assign(C,{dig:'full',rn:'no',tip:'careful',mx:'invert',wash:'yes'});go(0);return}
+ C[b.dataset.k]=b.dataset.v;go(cur);$('info').querySelector(`[data-v=${b.dataset.v}]`).focus()};
+
+function frame(){
+ const w=cv.clientWidth,r=Math.min(3,window.devicePixelRatio||1),W=Math.round(w*r),H=Math.round(w*r*50/42);
+ if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+ g.setTransform(W/420,0,0,W/420,0,0);g.clearRect(0,0,420,500);DRAW[cur](p);$('bar').style.width=p*100+'%'}
+let last=0;
+function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;T+=dt;if(!held)p=Math.min(1,p+dt/dur());
+ if(auto&&p>=1){hold+=dt;if(hold>5){if(cur<LAST)go(cur+1);else setAuto(false)}}
+ frame();requestAnimationFrame(loop)}
+
+
+/* ---------- Calculators ---------- */
+const ul=v=>v>=1000?(v/1000).toFixed(2)+' mL':(v<100&&v%1?v.toFixed(1):Math.round(v))+' µL';
+function mm(){const n=Math.min(200,Math.max(1,Math.round(+$('ns').value)||1));$('mm').innerHTML=[['Lysis buffer',200],['10% SDS',50],['Proteinase K, 20 mg/mL',5],['Total',255]].map(([a,v])=>`<tr><td>${a}</td><td class="n">${v} µL</td><td class="n">${ul(v*n*1.1)}</td></tr>`).join('')}
+function nano(){const[a,b,c,v]=['a260','a280','a230','vol'].map(k=>Math.max(0,+$(k).value||0)),x=b?a/b:0,y=c?a/c:0,q=a*50;
+ $('nd').innerHTML=`<div>DNA (A260 × 50)<b>${Math.round(q)} ng/µL</b>total: ${(q*v/1000).toFixed(1)} µg</div><div>A260/280<b>${b?x.toFixed(2):'–'}</b>good: about 1.8</div><div>A260/230<b>${c?y.toFixed(2):'–'}</b>good: 2.0–2.2</div>`;
+ $('ndm').textContent=!a||!b||!c?'Enter all three readings.':(x<1.7?'A260/280 is low: protein is probably present.':x<=1.9?'A260/280 is good.':'A260/280 is high: RNA may be present.')+' '+(y<2?'A260/230 is low: salt or another reagent may be left.':'A260/230 is good.')}
+$('ns').oninput=mm;for(const k of['a260','a280','a230','vol'])$(k).oninput=nano;mm();nano();
+
+/* ---------- Quiz ---------- */
+const QZ=[
+['Which enzyme digests the histones and DNases?',['Proteinase K','RNase A','Taq polymerase'],0,'Proteinase K cuts proteins. Without histones, the DNA is free; without DNases, it is safe.'],
+['After saturated NaCl and the first spin, where is the DNA?',['In the white pellet','In the supernatant','On the cap'],1,'Salt precipitates the protein. DNA stays dissolved in the liquid.'],
+['How does EDTA protect DNA?',['It breaks membranes','It precipitates protein','It removes the Mg²⁺ that DNases need'],2,'DNases cannot work without metal ions, and EDTA holds these ions tightly.'],
+['Why should you not vortex after adding isopropanol?',['It breaks long DNA strands','It dissolves the DNA','It adds RNA'],0,'Strong mixing shears genomic DNA. Gentle inversion keeps it long.'],
+['Your sample has A260/280 = 1.5. What is the likely problem?',['RNA contamination','Protein contamination','Pure DNA'],1,'Protein absorbs at 280 nm and lowers the ratio. RNA would raise it towards 2.0.']];
+const ans=[];
+$('quiz').innerHTML=QZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="row">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><p id="fb${i}" aria-live="polite"></p></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,j=+b.dataset.o,ok=j==QZ[i][2];if(ans[i]===undefined)ans[i]=ok;
+ for(const x of b.parentNode.children)x.className='';b.className=ok?'right':'wrong';$('fb'+i).textContent=(ok?'Correct. ':'Not quite; try again. ')+(ok?QZ[i][3]:'');
+ const n=ans.filter(x=>x!==undefined).length;$('score').textContent=n<5?`${n} of 5 answered.`:`First-try score: ${ans.filter(Boolean).length} of 5.`};
+
+go(0);
+if(still)addEventListener('resize',frame);else requestAnimationFrame(t=>{last=t;loop(t)});
+</script>
+</body>
+</html>
