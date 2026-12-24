@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RNA Isolation by the TRIzol Method: Interactive Lab</title>
+<style>
+:root{--bg:#0a101c;--panel:#121b2d;--elev:#1b263b;--line:#32415c;--text:#f1f5f9;--muted:#b0bdd0;--teal:#2dd4bf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;padding:20px}
+main,header,footer{max-width:1120px;margin:0 auto}
+h1{font-size:1.5rem}h2{font-size:1.2rem;margin-bottom:8px}h3{font-size:.95rem;margin:14px 0 4px;color:var(--teal)}
+p,li{color:var(--muted)}ul{padding-left:20px}li{margin:3px 0}b{color:var(--text)}
+button{font:inherit;color:var(--text);background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--teal)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],button[aria-current=step],.go{background:#115e59;border-color:var(--teal);font-weight:600}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#nav button{padding:6px 11px;font-size:.88rem}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+canvas{display:block;width:100%;max-width:480px;aspect-ratio:42/50;margin:0 auto}
+.bar{height:4px;background:var(--elev);border-radius:2px;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:2px}
+#follow button{font-size:.85rem;padding:5px 10px}
+#follow i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.note{border-left:3px solid var(--teal);padding-left:12px;margin-top:12px;color:var(--text)}
+.choice{background:var(--elev);border-radius:8px;padding:12px;margin-top:14px}.choice .row{margin:8px 0 0}.choice button{background:var(--panel);text-align:left}
+.choice button[aria-pressed=true]{background:#115e59}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:var(--elev);border-radius:8px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.stats b{display:block;font-size:1.1rem}.bad b{color:#fda4af}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}td{color:var(--muted)}td:first-child{color:var(--text)}
+.q{border-top:1px solid var(--line);padding:12px 0}.q p:first-child{color:var(--text)}
+.q .right{background:#14532d;border-color:#4ade80}.q .wrong{background:#6b1f33;border-color:#fb7185}
+footer{padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:.9rem;color:var(--muted)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}body{padding:12px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>RNA Isolation by the TRIzol Method: Interactive Lab</h1>
+  <p>Follow the RNA from the cell to the gel. At four steps you can make a common mistake and see what it does to your result.</p>
+  <nav class="row" id="nav" aria-label="Steps"></nav>
+</header>
+<main>
+  <div class="grid">
+    <div class="panel">
+      <canvas id="cv" role="img" aria-label="Animation of the tube at this step"></canvas>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="row">
+        <button id="back">Back</button><button id="replay">Replay</button><button id="next" class="go">Next step</button><button id="auto" aria-pressed="false">Play all</button>
+      </div>
+      <h3>Follow one molecule</h3>
+      <div class="row" id="follow" style="margin:6px 0 0"></div>
+      <p id="where" class="note" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="info" aria-live="polite"></div>
+  </div>
+
+  <div class="panel tw">
+    <h2>What each reagent does</h2>
+    <table>
+      <tr><th>Reagent</th><th>Job</th></tr>
+      <tr><td>Guanidine isothiocyanate (in TRIzol)</td><td>Breaks cells open and denatures proteins, including RNases, so the RNA is protected</td></tr>
+      <tr><td>Acidic phenol (in TRIzol)</td><td>Dissolves denatured proteins and lipids; its low pH keeps DNA out of the aqueous phase</td></tr>
+      <tr><td>Chloroform</td><td>Separates the mixture into aqueous and organic phases; helps remove lipids</td></tr>
+      <tr><td>Isopropanol</td><td>Makes RNA insoluble, so it precipitates</td></tr>
+      <tr><td>75% ethanol</td><td>Washes away salts while the RNA stays insoluble</td></tr>
+      <tr><td>RNase-free water</td><td>Dissolves the clean RNA</td></tr>
+    </table>
+  </div>
+  <div class="panel tw">
+    <h2>Troubleshooting</h2>
+    <table>
+      <tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr>
+      <tr><td>Low A260/280 (below about 1.8)</td><td>Protein or phenol carried over</td><td>Leave some aqueous phase behind above the interphase</td></tr>
+      <tr><td>Low A260/230 (well below 2)</td><td>Guanidine salt or phenol left in the pellet</td><td>Repeat the 75% ethanol wash</td></tr>
+      <tr><td>Band near the well of the gel</td><td>Genomic DNA</td><td>Avoid the interphase; treat with DNase I</td></tr>
+      <tr><td>Smear instead of 28S and 18S bands</td><td>RNA degraded by RNases</td><td>Use gloves, RNase-free tips and water; keep samples cold; start again</td></tr>
+      <tr><td>Pellet will not dissolve</td><td>Pellet dried too much</td><td>Warm to 55–60 °C and mix; air-dry for less time next time</td></tr>
+    </table>
+    <p class="note"><b>Safety:</b> phenol burns skin and chloroform vapour is harmful. Work in a fume hood with gloves, lab coat and eye protection. Never mix TRIzol waste with bleach: guanidine salts and bleach can release toxic gases.</p>
+  </div>
+  <div class="panel"><h2>Test yourself</h2><div id="quiz"></div><p id="score" class="note" aria-live="polite">Answer all five questions.</p></div>
+  <p style="font-size:.88rem;margin-bottom:16px">Volumes are for 1 mL TRIzol. Always follow the protocol supplied with your reagent. Molecules are drawn hugely enlarged and in small numbers. Gel and absorbance results are typical examples, not measurements. TRIzol is a registered trademark; this page is for teaching only.</p>
+</main>
+<footer>© 2026 Dr. Amrendra Mishra, GITAM University</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={ph:'acid',tip:'careful',wash:'yes',water:'clean'};
+const COL={R:'#5eead4',D:'#c4b5fd',P:'#fbbf24',L:'#a3e635',S:'#ffffff'};
+const NAME={R:'RNA',D:'DNA',P:'Protein',L:'Lipid',S:'Salts (guanidine)'};
+
+/* ---------- Text for each step ---------- */
+const gone='Removed with the discarded liquid.',old='Left behind in the old tube.';
+const dHere=()=>C.ph=='neutral'||C.tip=='deep',pHere=()=>C.tip=='deep';
+const STEPS=[
+{nav:'Lyse',title:'Lyse the cells in TRIzol',dur:8,
+ act:['Add 1 mL TRIzol to 50–100 mg tissue or up to about 10⁷ cells','Homogenise by pipetting or with a homogeniser','Leave for 5 min at room temperature'],
+ why:'Guanidine isothiocyanate and phenol burst the cells and denature proteins. RNases are proteins too, so they stop working and the RNA is safe. The 5 min rest lets proteins come off the RNA.',
+ where:{R:'Released from the cells, free in the pink TRIzol.',D:'Released from the nucleus, mixed with everything else.',P:'Denatured, including the RNases.',L:'Membranes have dissolved into the mixture.',S:'Guanidine came in with the TRIzol.'}},
+{nav:'Chloroform',title:'Add chloroform and shake',dur:8,
+ act:['Add 0.2 mL chloroform for each 1 mL TRIzol','Close the cap tightly and shake hard for 15 s','Leave for 2–3 min at room temperature'],
+ why:'Chloroform does not mix with water. It pulls the phenol out of the water with it, so two separate phases can form. Shaking brings every molecule into contact with both.',
+ where:{R:'Still everywhere: the phases have not separated.',D:'Still everywhere in the mixture.',P:'Moving into phenol and chloroform droplets.',L:'Dissolving in phenol and chloroform droplets.',S:'Dissolved in the watery droplets.'}},
+{nav:'Spin 1',title:'Centrifuge to separate the phases',dur:9,
+ act:['Spin at 12,000 × g for 15 min at 4 °C','Lift the tube out gently and look for three layers: a clear top, a thin whitish interphase and a pink bottom'],
+ why:'The heavy phenol–chloroform sinks and the lighter watery phase floats. <b>RNA stays in the water</b>. In acid, the phosphates of DNA lose much of their charge, so DNA leaves the water and collects mainly at the interphase.',
+ where:{R:'In the clear, colourless aqueous phase at the top.',D:()=>C.ph=='acid'?'Mainly in the white interphase, with some in the organic phase.':'In the aqueous phase, mixed with your RNA!',P:'In the interphase and the pink organic phase.',L:'In the pink organic phase.',S:'Much of it is in the aqueous phase with the RNA.'},
+ choice:['ph','What if the phenol were not acidic?',{acid:'Acidic phenol (TRIzol)',neutral:'Neutral phenol, pH 8'},{acid:'Correct. DNA is kept out of the aqueous phase.',neutral:'At pH 8, DNA stays charged and remains in the water with the RNA. This is how phenol is used to extract DNA.'}]},
+{nav:'Transfer',title:'Transfer the aqueous phase',dur:9,
+ act:['Tilt the tube and place the tip in the top layer','Draw up the aqueous phase slowly','Move it to a new RNase-free tube'],
+ why:'Only the top layer contains the RNA you want. It is better to lose a little RNA than to touch the interphase, which holds DNA and protein.',
+ where:{R:'Moved to the new tube.',D:()=>dHere()?'Some has come across with your RNA.':old,P:()=>pHere()?'Some has come across with your RNA.':old,L:old,S:'Some came across, dissolved in the water.'},
+ choice:['tip','How deep will you pipette?',{careful:'Stop above the interphase',deep:'Take every last drop'},{careful:'Correct. A thin layer of aqueous phase is left behind on purpose.',deep:'The tip has touched the interphase and picked up DNA and protein.'}]},
+{nav:'Precipitate',title:'Precipitate the RNA with isopropanol',dur:8,
+ act:['Add 0.5 mL isopropanol for each 1 mL TRIzol used','Mix by inverting gently and watch it turn cloudy','Leave for 10 min at room temperature'],
+ why:'RNA dissolves in water because its phosphates are charged. Salt covers these charges and isopropanol makes the liquid a poor solvent for RNA, so the strands clump together. The clumps scatter light, which is the <b>white cloudiness</b> you see. With very little RNA the liquid may stay clear.',
+ where:{R:'In the white cloud: clumping together and coming out of solution.',D:()=>dHere()?'The contaminating DNA precipitates too.':'Discarded with the old tube.',P:()=>pHere()?'A little is still present.':'Discarded with the old tube.',L:'Discarded with the old tube.',S:'Mostly dissolved, but some gets trapped in the clumps.'}},
+{nav:'Spin 2',title:'Centrifuge to collect the RNA',dur:8,
+ act:['Spin at 12,000 × g for 10 min at 4 °C','Look for a small white or gel-like pellet','Remove the supernatant without touching the pellet'],
+ why:'The clumps are heavy enough to be pushed to the bottom. The pellet can be tiny or invisible, so mark the outer side of the tube before spinning: the pellet will be there.',
+ where:{R:'In the pellet, low on the outer wall of the tube.',D:()=>dHere()?'In the pellet with the RNA.':'Discarded earlier.',P:()=>pHere()?'Some is in the pellet.':'Discarded earlier.',L:'Discarded earlier.',S:'Most left with the supernatant; some is stuck to the pellet.'}},
+{nav:'Wash',title:'Wash with 75% ethanol',dur:()=>C.wash=='yes'?9:2.5,
+ act:['Add 1 mL of 75% ethanol for each 1 mL TRIzol used','Vortex briefly to loosen the pellet','Spin at 7,500 × g for 5 min at 4 °C and remove the ethanol'],
+ why:'RNA does not dissolve in 75% ethanol, but the 25% water in it dissolves the salts. That is why absolute ethanol is not used.',
+ where:{R:'Still in the pellet.',D:()=>dHere()?'Still in the pellet: ethanol does not remove DNA.':'Discarded earlier.',P:()=>pHere()?'Still in the pellet: washing does not remove it well.':'Discarded earlier.',L:'Discarded earlier.',S:()=>C.wash=='yes'?gone:'Still stuck to the pellet.'},
+ choice:['wash','Is the wash really needed?',{yes:'Wash the pellet',skip:'Skip the wash'},{yes:'Correct. The salts leave with the ethanol.',skip:'Guanidine salt stays in the sample. It lowers A260/230 and can inhibit later reactions such as cDNA synthesis.'}]},
+{nav:'Dissolve',title:'Air-dry and dissolve the RNA',dur:9,
+ act:['Air-dry for 5–10 min; do not over-dry','Add 20–50 µL RNase-free water','Warm at 55–60 °C for 10–15 min, then keep on ice; store at −80 °C'],
+ why:'Leftover ethanol disturbs later steps, but a bone-dry pellet is hard to dissolve. The guanidine is now gone, so <b>nothing protects the RNA from RNases any more</b>.',
+ where:{R:()=>C.water=='clean'?'Dissolved in water, intact.':'Being cut into short pieces.',D:()=>dHere()?'Dissolved with the RNA.':'Discarded earlier.',P:()=>pHere()?'Some is present in the sample.':'Discarded earlier.',L:'Discarded earlier.',S:()=>C.wash=='yes'?'Washed away.':'Dissolved with the RNA.'},
+ choice:['water','How careful are you with RNases?',{clean:'Gloves and RNase-free water',dirty:'Bare hands, ordinary water'},{clean:'Correct. The strands stay whole.',dirty:'RNases from skin and dust are cutting the RNA. They are very stable, and even autoclaving may not destroy them fully.'}]},
+{nav:'Check',title:'Check the quality of your RNA',dur:7,
+ act:['Measure absorbance at 230, 260 and 280 nm','Run a gel: look for sharp 28S and 18S rRNA bands'],
+ why:'Absorbance tells you about <b>purity</b>. The gel tells you about <b>integrity</b>. You need both: broken RNA can still give a perfect A260/280. Most of the RNA in a cell is rRNA, so mRNA is seen only as a faint smear.',
+ where:{R:()=>C.water=='clean'?'On the gel: 28S and 18S rRNA bands, with small RNAs near the bottom.':'On the gel: a smear of short pieces. The 28S and 18S bands are gone.',D:()=>dHere()?'On the gel: a band near the well.':'None seen on the gel.',P:()=>pHere()?'Not seen on the gel, but it lowers A260/280.':'Very little left.',L:'Very little left.',S:()=>C.wash=='yes'?'Very little left.':'Not seen on the gel, but it lowers A260/230.'}}
+];
+
+/* ---------- Particles ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const Q=[];for(const[k,n]of[['L',12],['P',16],['D',6],['S',18],['R',14]])for(let i=0;i<n;i++)Q.push({k,i,a:rnd()*2-1,b:(i+rnd())/n,c:i%3,r:rnd()*6.28,s:rnd()*6.28});
+const CELLS=[[0,411,23],[-21,364,23],[23,358,23]];
+const EMPTY=462,hw=y=>y<300?60:Math.max(20,60-38*(y-300)/140);
+const at=(q,y0,y1)=>{const y=y0+q.b*(y1-y0);return[q.a*(hw(y)-13),y,1]};
+const kept=q=>q.k=='R'?q.i>0:q.k=='S'?q.i%3>0:q.k=='D'?C.ph=='neutral'?true:C.tip=='deep'&&q.i<3:q.k=='P'?C.tip=='deep'&&q.i<4:false;
+const L={
+ cell:q=>{const[x,y,r]=CELLS[q.c],t=q.r;const d=q.k=='L'?r:q.k=='D'?3:q.k=='R'?14:15;return[x+d*Math.cos(t),y+d*Math.sin(t),q.k=='S'?0:1]},
+ mix:l=>q=>at(q,l+14,436),
+ phase:q=>q.k=='R'||q.k=='S'||q.k=='D'&&C.ph=='neutral'?at(q,207,258):q.k=='D'||q.k=='P'&&q.i%4==0?at(q,275,283):at(q,302,436),
+ fresh:l=>q=>{const v=at(q,l+12,436);if(!kept(q))v[2]=0;return v},
+ clump:q=>{const v=L.fresh(265)(q);if(q.k=='R'||q.k=='D'){const g=q.i%5,y=290+g*30;v[0]=[-22,20,-12,14,0][g]+q.a*9;v[1]=y+(q.b-.5)*16}return v},
+ pellet:q=>[8+q.a*6,430+q.b*11,kept(q)&&(q.k!='S'||q.i%2)?1:0],
+ washed:q=>{const v=L.pellet(q);if(q.k=='S')v[2]=0;return v},
+ dry:q=>C.wash=='yes'?L.washed(q):L.pellet(q),
+ final:q=>{const v=at(q,402,440);v[2]=L.dry(q)[2];return v}
+};
+const cl=v=>v<0?0:v>1?1:v,seg=(p,a,b)=>{const x=cl((p-a)/(b-a));return x*x*(3-2*x)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+const mix=(A,B,k)=>q=>{const a=A(q),b=B(q);return a.map((v,i)=>lerp(v,b[i],k))};
+
+/* ---------- Drawing ---------- */
+const cv=$('cv'),g=cv.getContext('2d');let T=0,follow='';
+const PINK='#e0457f',CLOUD='#d987a6',CLEAR='#7cc4ee';
+function txt(x,y,s,o={}){g.save();g.globalAlpha=o.al??1;g.font=`${o.b?'600 ':''}${o.z||13.5}px -apple-system,"Segoe UI",Roboto,sans-serif`;g.textAlign=o.c||'left';
+ g.fillStyle=o.f||'#f1f5f9';s.split('\n').forEach((l,i)=>g.fillText(l,x,y+i*17));g.restore()}
+function ptr(x1,y,s,col,al=1){g.save();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x1,y);g.lineTo(224,y);g.stroke();g.restore();txt(229,y+5,s,{al})}
+function shape(cx){g.beginPath();g.moveTo(cx-60,122);g.lineTo(cx-60,300);g.lineTo(cx-22,440);g.quadraticCurveTo(cx,466,cx+22,440);g.lineTo(cx+60,300);g.lineTo(cx+60,122)}
+function liquid(cx,layers){g.save();shape(cx);g.clip();for(const[y0,y1,c,al=.5]of layers){if(y1<=y0||al<=0)continue;g.globalAlpha=al;g.fillStyle=c;g.fillRect(cx-62,y0,124,y1-y0);g.globalAlpha=al*.9;g.fillStyle='#fff';g.fillRect(cx-62,y0,124,1.5)}g.restore()}
+function glass(cx,closed,al=1){g.save();g.globalAlpha=al;shape(cx);g.strokeStyle='#cbd5e1';g.lineWidth=2.5;g.stroke();
+ g.fillStyle='#cbd5e1';g.fillRect(cx-66,117,132,6);
+ if(closed){g.fillStyle='#94a3b8';g.fillRect(cx-66,104,132,13)}else{g.fillStyle='#94a3b8';g.save();g.translate(cx-66,117);g.rotate(-1.9);g.fillRect(0,-6,60,11);g.restore()}
+ g.globalAlpha=al*.18;g.fillStyle='#fff';g.fillRect(cx-50,130,8,165);g.restore()}
+function wavy(len,amp,ph=0,n=3){g.beginPath();for(let x=-len/2;x<=len/2;x+=1.5)g.lineTo(x,amp*Math.sin(x/len*n*6.28+ph));g.stroke()}
+function parts(cx,pos,{w=2.5,frag=0,jit=0,one=1,top=0}={}){for(const q of Q){let[x,y,al]=pos(q);if(al<.02)continue;
+ const f=follow&&follow!=q.k?.13:1;x+=cx+Math.sin(T*1.3+q.s)*w+Math.sin(T*31+q.s*9)*jit;y=Math.max(y,Math.min(top,430)+5+q.b*6)+Math.cos(T*1.1+q.r)*w*.7+Math.cos(T*27+q.s*5)*jit;
+ g.save();g.globalAlpha=al*f*one;g.translate(x,y);g.rotate(q.r+(w>1?Math.sin(T*.6+q.s)*.35:0));g.strokeStyle=g.fillStyle=COL[q.k];g.lineCap='round';
+ if(follow==q.k){g.shadowColor=COL[q.k];g.shadowBlur=9}
+ if((q.k=='R'&&frag<.05)||q.k=='D'){g.save();g.shadowBlur=0;g.strokeStyle='#0a1a2c';g.globalAlpha*=.65;g.lineWidth=5;if(q.k=='R')wavy(24,3.2);else{wavy(30,4,0,2);wavy(30,4,3.14,2)}g.restore()}
+ if(q.k=='R'){g.lineWidth=2.6;if(frag<.05)wavy(24,3.2);else for(const j of[-1,0,1]){g.save();g.translate(j*(8+frag*4),j*q.a*frag*7);g.rotate(j*frag*q.b*2);wavy(7,2,j,1);g.restore()}}
+ else if(q.k=='D'){g.lineWidth=2;wavy(30,4,0,2);wavy(30,4,3.14,2);g.lineWidth=1;g.beginPath();for(const X of[-11.5,-4,4,11.5]){g.moveTo(X,-3.5);g.lineTo(X,3.5)}g.stroke()}
+ else if(q.k=='P'){g.beginPath();g.arc(0,0,4.6,0,7);g.arc(4.5,2.5,3.2,0,7);g.fill()}
+ else if(q.k=='L'){g.beginPath();g.arc(0,-3,2.8,0,7);g.fill();g.lineWidth=1.3;g.beginPath();g.moveTo(-1.2,0);g.lineTo(-1.6,7);g.moveTo(1.2,0);g.lineTo(1.6,7);g.stroke()}
+ else{g.beginPath();g.arc(0,0,1.9,0,7);g.fill()}
+ g.restore()}}
+function pip(x,y,col,fill=1){g.save();const tip=()=>{g.beginPath();g.moveTo(x-2,y);g.lineTo(x-9,y-85);g.lineTo(x+9,y-85);g.lineTo(x+2,y);g.closePath()};
+ g.fillStyle='#e2e8f022';tip();g.fill();g.save();tip();g.clip();g.globalAlpha=.75;g.fillStyle=col;g.fillRect(x-10,y-72*fill,20,72*fill);g.restore();g.strokeStyle='#e2e8f0';g.lineWidth=1.6;tip();g.stroke();
+ g.fillStyle='#64748b';g.fillRect(x-12,y-400,24,316);g.fillStyle='#475569';g.fillRect(x-12,y-92,24,8);g.restore()}
+function pour(p,a,b,cx,col,label,level){if(p<a-.1||p>b+.1)return;const inn=seg(p,a-.1,a),out=seg(p,b,b+.1),y=104-130*(1-inn)-130*out,k=cl((p-a)/(b-a));
+ pip(cx,y,col,1-k);if(p>=a&&p<=b){g.save();g.fillStyle=col;const n=5;for(let i=0;i<n;i++){const f=(T*1.6+i/n)%1;g.beginPath();g.arc(cx,108+f*Math.max(0,level-108),3.2,0,7);g.fill()}g.restore()}
+ txt(cx+22,34,label,{b:1,al:Math.min(inn,1-out)})}
+function suck(p,a,b,cx,col){if(p<a-.12||p>=b+.08)return;const y=lerp(-10,436,seg(p,a-.12,a)-seg(p,b,b+.08));pip(cx-12,y,col,cl((p-a)/(b-a)))}
+function rotor(p,a,b,force,min){const al=seg(p,a-.04,a+.02)*(1-seg(p,b,b+.05));if(al<=0)return;const x=335,y=66;g.save();g.globalAlpha=al;g.fillStyle='#1b263b';g.strokeStyle='#94a3b8';g.lineWidth=2;g.beginPath();g.arc(x,y,48,0,7);g.fill();g.stroke();
+ g.translate(x,y);g.rotate(still?0:T*14);for(let i=0;i<6;i++){g.rotate(Math.PI/3);g.fillStyle=i?'#64748b':'#e0457f';g.fillRect(-5,14,10,26)}g.fillStyle='#cbd5e1';g.beginPath();g.arc(0,0,8,0,7);g.fill();g.restore();
+ txt(x,134,force,{c:'center',b:1,al});txt(x,152,`${Math.round(cl((p-a)/(b-a))*min)} of ${min} min, 4 °C`,{c:'center',al})}
+function pelletBlob(cx,al){if(al<=0)return;g.save();g.globalAlpha=al*.4;g.fillStyle='#e2e8f0';g.beginPath();g.ellipse(cx+9,437,13,8,-.5,0,7);g.fill();g.restore()}
+// Whitish, slightly fluffy interphase
+function inter(cx,al,top=268){if(al<=0)return;g.save();shape(cx);g.clip();g.globalAlpha=al*.8;g.fillStyle='#f8fafc';g.fillRect(cx-62,Math.max(top,271),124,15);
+ for(let i=0;i<13;i++){const x=cx-60+i*10;g.beginPath();g.ellipse(x,Math.max(top+2,272+(i*7%5)-2),8,3.5,0,0,7);g.ellipse(x+4,285+(i*5%4),8,3,0,0,7);g.fill()}g.restore()}
+// White precipitate: al = how much has formed, k = how far it has been spun down to the pellet
+function cloud(cx,al,k,top){if(al<=0)return;g.save();shape(cx);g.clip();
+ for(let i=0;i<30;i++){const y0=top+14+(i*61%100)/100*(436-top),x0=((i*37%100)/50-1)*hw(y0)*.8;
+  const x=cx+lerp(x0+Math.sin(T*.5+i*1.7)*7,8,k),y=lerp(y0+Math.cos(T*.4+i)*6,437,k),r=lerp((20+i%5*4)*(.45+.55*al),9,k),G=g.createRadialGradient(x,y,0,x,y,r);
+  G.addColorStop(0,'#ffffffcc');G.addColorStop(.5,'#ffffff66');G.addColorStop(1,'#ffffff00');g.globalAlpha=al*lerp(.55,.12,k);g.fillStyle=G;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ g.restore()}
+const q0=l=>l<EMPTY-2?l:0;
+const wait=(p,a,b,s)=>txt(229,440,s,{al:seg(p,a,b)});
+
+function phases(al,top=195){return[[top,268,CLEAR,.42*al],[288,EMPTY,PINK,.62*al]]}
+const DRAW=[
+p=>{const l=lerp(EMPTY,230,seg(p,.12,.32)),k=seg(p,.4,.8),cx=150+(p>.4&&p<.75?Math.sin(T*18)*2:0);
+ liquid(cx,[[l,EMPTY,PINK,.6]]);const ca=1-seg(p,.36,.6);
+ if(ca>0)for(const[x,y,r]of CELLS){g.save();g.globalAlpha=ca;g.strokeStyle='#a3e635';g.fillStyle='#93c5fd33';g.lineWidth=2.2;if(p>.36)g.setLineDash([6,3+(1-ca)*14]);g.beginPath();g.arc(cx+x,y,r+(1-ca)*8,0,7);g.fill();g.stroke();g.setLineDash([]);g.strokeStyle='#c4b5fd';g.lineWidth=1;g.beginPath();g.arc(cx+x,y,9,0,7);g.stroke();g.restore()}
+ parts(cx,mix(L.cell,L.mix(230),k),{w:1+k*2});glass(cx);if(held)txt(210,50,'Cells are ready. Click “Add TRIzol” to begin.',{c:'center',b:1,z:14.5});else pour(p,.12,.32,150,PINK,'1 mL TRIzol',l);
+ ptr(192,360,'Cells',COL.L,1-seg(p,.3,.4));ptr(205,280,'Everything released\ninto one mixture','#f9a8d4',seg(p,.78,.9));wait(p,.8,.95,'5 min, room temperature')},
+p=>{const l=lerp(230,195,seg(p,.12,.28)),sh=p>.36&&p<.68,cx=150+(sh?Math.sin(T*26)*9:0),k=seg(p,.36,.6);
+ liquid(cx,[[l,EMPTY,PINK,.6*(1-k)],[l,EMPTY,CLOUD,.7*k]]);
+ if(k>0){g.save();g.globalAlpha=k*.35;g.fillStyle='#fff';for(let i=0;i<26;i++){const y=l+12+(i*53%225),x=((i*37%100)/50-1)*(hw(y)-8);g.beginPath();g.arc(cx+x+Math.sin(T+i)*2,y,2+i%4,0,7);g.fill()}g.restore()}
+ parts(cx,mix(L.mix(230),L.mix(195),seg(p,.12,.5)),{jit:sh?4:0});glass(cx,p>.34);pour(p,.12,.28,150,'#e2e8f0','0.2 mL chloroform',l);
+ if(sh)txt(229,250,'Shake hard: 15 s',{b:1});ptr(212,280,'Cloudy emulsion:\nno layers yet','#f9a8d4',seg(p,.72,.85));wait(p,.8,.95,'2–3 min, room temperature')},
+p=>{const k=seg(p,.2,.78),a=seg(p,.82,.95),n=C.ph=='neutral';
+ liquid(150,[[195,EMPTY,CLOUD,.7*(1-k)],...phases(k)]);inter(150,k);parts(150,mix(L.mix(195),L.phase,k));glass(150,true);rotor(p,.06,.82,'12,000 × g',15);
+ ptr(212,225,n?'Aqueous phase:\nRNA and DNA!':'Aqueous phase:\nRNA',n?'#fda4af':COL.R,a);ptr(212,279,n?'White interphase:\nprotein':'White interphase:\nDNA and protein','#f8fafc',a);ptr(196,345,'Organic phase:\nprotein and lipid','#f9a8d4',a)},
+p=>{const s=seg(p,0,.14),o=lerp(150,95,s),n=300,deep=C.tip=='deep',d=deep?281:252,dr=seg(p,.3,.5),dis=seg(p,.7,.88);
+ const top=lerp(195,deep?276:256,dr),nl=lerp(EMPTY,320,dis);
+ liquid(o,[[top,268,CLEAR,.42],[288,EMPTY,PINK,.62]]);inter(o,1,top);
+ g.save();g.globalAlpha=s;liquid(n,[[nl,EMPTY,CLEAR,.42*s]]);g.restore();
+ const e=seg(p,.18,.3),up=seg(p,.5,.58),ov=seg(p,.58,.66),dn=seg(p,.64,.7),off=seg(p,.88,.98);
+ const tx=lerp(o,n,ov),ty=lerp(lerp(lerp(40,d,e),100,up),200,dn)-off*190;
+ if(p>.16&&off<1)pip(tx,ty,CLEAR,dr*(1-dis));
+ parts(0,q=>{const A=L.phase(q);A[0]+=o;if(!kept(q)){if(q.k=='R'||q.k=='S')A[1]=lerp(A[1],(deep?279:260)+q.b*5,dr);return A}const B=[tx+q.a*3,ty-8-q.b*52,1],D=at(q,332,436);D[0]+=n;return mix(()=>mix(()=>A,()=>B,dr)(),()=>D,dis)(q)},{w:dr>0&&dis<1?1:2.5});
+ glass(o);glass(n,false,s);txt(o,486,'Old tube: discard',{c:'center',al:s});txt(n,486,'New tube',{c:'center',b:1,al:s});
+ if(deep&&p>.3)txt(200,360,'Tip touched\nthe interphase!',{c:'center',f:'#fda4af',b:1,al:seg(p,.3,.4)*(1-seg(p,.66,.7))})},
+p=>{const cx=lerp(300,150,seg(p,0,.12)),l=lerp(320,250,seg(p,.24,.42)),k=seg(p,.5,.85),m=seg(p,.3,.8);
+ liquid(cx,[[l,EMPTY,CLEAR,.42],[l,EMPTY,'#fff',.22*m]]);cloud(cx,m,0,l);parts(cx,q=>mix(mix(L.fresh(320),L.fresh(250),seg(p,.24,.46)),L.clump,k)(q));glass(cx,p>.52);
+ pour(p,.24,.42,150,'#dbeafe','0.5 mL isopropanol',l);ptr(205,320,'Cloudy white precipitate:\nRNA coming out of\nsolution',COL.R,seg(p,.74,.88));wait(p,.84,.96,'10 min, room temperature')},
+p=>{const k=seg(p,.1,.5),l=lerp(250,EMPTY,seg(p,.74,.88)),r=seg(p,.74,.88);
+ pelletBlob(150,k);liquid(150,[[l,EMPTY,CLEAR,.42],[l,EMPTY,'#fff',.22*(1-k)]]);cloud(150,1-seg(p,.44,.56),k,250);
+ parts(150,q=>{const v=mix(L.clump,L.pellet,q.k=='S'&&q.i%2==0?0:k)(q);if(q.k=='S'&&q.i%2==0){v[2]*=1-r}return v},{w:lerp(2.5,.5,k),top:q0(l)});glass(150,p<.58);rotor(p,.05,.54,'12,000 × g',10);suck(p,.74,.88,150,CLEAR);
+ ptr(178,430,'RNA pellet',COL.R,seg(p,.52,.62));if(p>.62)txt(229,300,'Remove the\nsupernatant',{al:seg(p,.62,.7)})},
+p=>{if(C.wash=='skip'){pelletBlob(150,1);parts(150,L.pellet,{w:.5});glass(150);ptr(178,430,'Salts still in the pellet','#fda4af',seg(p,.1,.6));return}
+ const l=p<.6?lerp(EMPTY,290,seg(p,.12,.28)):lerp(290,EMPTY,seg(p,.8,.92)),loose=seg(p,.32,.44)*(1-seg(p,.52,.7)),vx=p>.32&&p<.46,cx=150+(vx?Math.sin(T*34)*4:0);
+ pelletBlob(cx,1-loose*.8);liquid(cx,[[l,EMPTY,'#a5b4fc',.38]]);
+ parts(cx,q=>{const A=L.pellet(q),B=at(q,310,430);if(q.k=='S'){const v=mix(()=>A,()=>B,seg(p,.32,.46))(q);v[2]=A[2]*(1-seg(p,.8,.92));return v}B[0]*=.6;B[1]=375+q.b*50;B[2]=A[2];return mix(()=>A,()=>B,loose)(q)},{w:.5+loose*2,top:q0(l)});
+ glass(cx,p>.3&&p<.72);pour(p,.12,.28,150,'#a5b4fc','1 mL 75% ethanol',l);if(vx)txt(229,300,'Vortex briefly',{b:1});rotor(p,.5,.71,'7,500 × g',5);suck(p,.8,.92,150,'#a5b4fc');
+ if(p>.71)txt(229,300,'Salts leave with\nthe ethanol',{al:seg(p,.72,.8)});ptr(178,430,'Clean RNA pellet',COL.R,seg(p,.92,1))},
+p=>{const l=lerp(EMPTY,390,seg(p,.42,.54)),k=seg(p,.58,.85),bad=C.water=='dirty',f=bad?seg(p,.66,.95):0;
+ pelletBlob(150,1-k);liquid(150,[[l,EMPTY,CLEAR,.45]]);
+ const v=(1-seg(p,.24,.32))*seg(p,0,.04);if(v>0){g.save();g.globalAlpha=v*.7;g.strokeStyle='#a5b4fc';g.lineWidth=2;for(const x of[-22,0,22]){g.beginPath();for(let y=0;y<60;y+=3)g.lineTo(150+x+Math.sin(y/8+T*3)*4,100-y);g.stroke()}g.restore();txt(229,60,'Ethanol evaporates',{al:v});txt(229,78,'5–10 min',{al:v})}
+ parts(150,mix(L.dry,L.final,k),{w:.5+k,frag:f});
+ if(bad&&p>.46){const a=seg(p,.46,.58);g.save();g.globalAlpha=a;for(let i=0;i<4;i++){const x=150+[-18,15,-6,20][i]+Math.sin(T*1.7+i*2)*6,y=[412,408,434,428][i]+Math.cos(T*1.4+i)*4,m=still?.5:.25+.25*Math.sin(T*9+i);g.fillStyle='#fb7185';g.beginPath();g.moveTo(x,y);g.arc(x,y,7,m,6.28-m);g.fill()}g.restore()}
+ glass(150);pour(p,.42,.54,150,CLEAR,bad?'Ordinary water':'RNase-free water',l);
+ ptr(184,410,bad?'RNases cut the RNA\ninto short pieces':'Intact RNA in\n20–50 µL water',bad?'#fda4af':COL.R,seg(p,.8,.92));txt(229,300,'Warm at 55–60 °C\nfor 10–15 min',{al:seg(p,.58,.66)})},
+p=>{const s=seg(p,0,.15),cx=lerp(150,75,s),run=seg(p,.2,.88),bad=C.water=='dirty';liquid(cx,[[390,EMPTY,CLEAR,.45]]);parts(cx,L.final,{w:1.5,frag:bad?1:0});glass(cx);
+ g.save();g.globalAlpha=s;g.fillStyle='#1e2a52';g.strokeStyle='#64748b';g.lineWidth=1.5;g.fillRect(165,120,190,300);g.strokeRect(165,120,190,300);
+ const X=[200,260,320];g.fillStyle='#050912';for(const x of X)g.fillRect(x-19,130,38,7);
+ const band=(x,y,h,al)=>{g.save();g.globalAlpha=al*seg(p,.2,.35);g.fillStyle='#fdba74';g.shadowColor='#fb923c';g.shadowBlur=8;g.fillRect(x-18,140+(y-140)*run-h/2,36,h);g.restore()};
+ for(const y of[185,220,258,300,345,385])band(X[0],y,3,.65);
+ const good=x=>{band(x,228,9,1);band(x,280,6,.85);band(x,388,7,.4)};good(X[1]);
+ const smear=(x,y0,y1,pk,al)=>{const a=140+(y0-140)*run,b=140+(y1-140)*run;if(b-a<2)return;const G=g.createLinearGradient(0,a,0,b);G.addColorStop(0,'#fdba7400');G.addColorStop(pk,'#fdba74');G.addColorStop(1,'#fdba7400');g.save();g.globalAlpha=al*seg(p,.2,.4);g.fillStyle=G;g.fillRect(x-18,a,36,b-a);g.restore()};
+ smear(X[1],190,380,.4,.13);
+ if(bad)smear(X[2],270,414,.68,.85);else{smear(X[2],190,380,.4,.13);good(X[2])}
+ if(dHere())band(X[2],C.ph=='neutral'?158:158,C.ph=='neutral'?9:5,C.ph=='neutral'?.95:.6);
+ g.restore();const t=(x,a)=>txt(x,112,a,{c:'center',al:s,z:13});t(X[0],'Ladder');t(X[1],'Good');t(X[2],'Yours');g.save();g.restore();
+ const a=seg(p,.86,1);txt(361,233,'28S',{al:a});txt(361,285,'18S',{al:a});txt(361,393,'Small\nRNAs',{al:a,z:12.5});if(dHere())txt(361,163,'DNA',{al:a,f:'#fda4af',b:1});
+ txt(260,442,'RNA runs downwards',{c:'center',al:s});txt(260,460,'(towards the + electrode)',{c:'center',al:s});txt(cx,486,'Your sample',{c:'center',al:s})}
+];
+
+/* ---------- Controls ---------- */
+let cur=0,p=0,auto=false,hold=0,held=false;
+const val=v=>typeof v=='function'?v():v,dur=()=>val(STEPS[cur].dur);
+function results(){
+ const n=C.ph=='neutral',d=C.tip=='deep',w=C.wash=='skip',r=C.water=='dirty',a=d?1.7:n?1.9:2,b=w?.8:d?1.6:2.1,m=[];
+ if(n||d)m.push('<b>Genomic DNA</b> is present'+(n?', because neutral phenol leaves DNA in the aqueous phase':', because the tip touched the interphase')+'. It can give false signals in RT-PCR.');
+ if(d)m.push('<b>Protein and phenol</b> were carried over from the interphase, so A260/280 is low.');
+ if(w)m.push('<b>Guanidine salt</b> was not washed away, so A260/230 is low.');
+ if(r)m.push('<b>The RNA is degraded:</b> a smear replaces the rRNA bands. '+(d?'Absorbance cannot show this.':'A260/280 does not reveal it, so always run a gel.'));
+ return`<h3>Your result</h3><div class="stats"><div class="${a<1.8?'bad':''}">A260/280<b>${a.toFixed(1)}</b>pure RNA: about 2.0</div><div class="${b<1.8?'bad':''}">A260/230<b>${b.toFixed(1)}</b>pure RNA: 2.0–2.2</div><div class="${r?'bad':''}">28S : 18S<b>${r?'Lost':'2 : 1'}</b>intact: about 2 : 1</div></div>`
+ +(m.length?`<ul style="margin-top:12px">${m.map(x=>`<li>${x}</li>`).join('')}</ul><div class="row"><button id="reset" class="go">Start again with the correct method</button></div>`:'<p class="note">Excellent: pure, intact RNA, ready for RT-PCR or sequencing. Now go back, make a mistake at step 3, 4, 7 or 8, and see how the gel changes.</p>')}
+function info(){
+ const s=STEPS[cur];let h=`<h2>${cur+1}. ${s.title}</h2><h3>What you do</h3><ul>${s.act.map(x=>`<li>${x}</li>`).join('')}</ul><h3>Why it works</h3><p>${s.why}</p>`;
+ if(s.choice){const[k,q,o,m]=s.choice;h+=`<div class="choice"><b>${q}</b><div class="row">${Object.entries(o).map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${C[k]==v}">${t}</button>`).join('')}</div><p style="margin-top:8px">${m[C[k]]}</p></div>`}
+ if(cur==8)h+=results();
+ $('info').innerHTML=h;
+ [...$('nav').children].forEach((b,i)=>i==cur?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+ $('back').disabled=cur==0;$('next').disabled=cur==8;where()}
+function where(){
+ [...$('follow').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==follow));
+ $('where').innerHTML=follow?`<b>${NAME[follow]}:</b> ${val(STEPS[cur].where[follow])}`:'Choose a molecule to highlight it and see where it is at the end of this step.'}
+// Step 1 waits with the cells in the tube until the student adds TRIzol
+function setHeld(v){held=v;$('next').textContent=v?'Add TRIzol':'Next step';$('replay').disabled=v}
+function go(i,at=0,run=auto){cur=i;setHeld(i==0&&!at&&!run);p=still&&!held?1:at;hold=0;info();if(still)frame()}
+function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);$('auto').textContent=v?'Pause':'Play all'}
+$('nav').innerHTML=STEPS.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.nav}</button>`).join('');
+$('follow').innerHTML=Object.keys(NAME).reverse().sort((a,b)=>'RDPLS'.indexOf(a)-'RDPLS'.indexOf(b)).map(k=>`<button data-f="${k}"><i style="background:${COL[k]}"></i>${NAME[k]}</button>`).join('');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){setAuto(false);go(+b.dataset.i)}};
+$('follow').onclick=e=>{const b=e.target.closest('button');if(b){follow=follow==b.dataset.f?'':b.dataset.f;where();if(still)frame()}};
+$('back').onclick=()=>{setAuto(false);go(cur-1)};$('next').onclick=()=>{if(held){go(0,0,true);return}setAuto(false);go(cur+1)};$('replay').onclick=()=>go(cur,0,true);if(still)$('auto').hidden=true;
+$('auto').onclick=()=>{setAuto(!auto);if(auto&&(held||cur==8&&p>=1))go(0)};
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='reset'){Object.assign(C,{ph:'acid',tip:'careful',wash:'yes',water:'clean'});go(0);return}
+ C[b.dataset.k]=b.dataset.v;go(cur);$('info').querySelector(`[data-v=${b.dataset.v}]`).focus()};
+
+function frame(){
+ const w=cv.clientWidth,r=Math.min(3,window.devicePixelRatio||1),W=Math.round(w*r),H=Math.round(w*r*50/42);
+ if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+ g.setTransform(W/420,0,0,W/420,0,0);g.clearRect(0,0,420,500);DRAW[cur](p);$('bar').style.width=p*100+'%'}
+let last=0;
+function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;T+=dt;if(!held)p=Math.min(1,p+dt/dur());
+ if(auto&&p>=1){hold+=dt;if(hold>5){if(cur<8)go(cur+1);else setAuto(false)}}
+ frame();requestAnimationFrame(loop)}
+
+/* ---------- Quiz ---------- */
+const QZ=[
+['After the first centrifugation, which layer contains the RNA?',['Organic phase','Interphase','Aqueous phase'],2,'RNA stays in the clear, watery top layer.'],
+['Why must the phenol be acidic?',['To dissolve the RNA','To keep DNA out of the aqueous phase','To give a pink colour'],1,'In acid, DNA moves to the interphase and organic phase, while RNA stays in the water.'],
+['Why is the pellet washed with 75% ethanol, not 100%?',['The water in it dissolves salts','It dissolves the RNA','It is cheaper'],0,'Salts need some water to dissolve. RNA stays insoluble in 75% ethanol.'],
+['A sample has A260/280 = 2.0 but shows a smear on the gel. What does this mean?',['Pure and intact','Protein contamination','Pure but degraded'],2,'Absorbance measures purity. Only the gel shows whether the strands are whole.'],
+['When is the RNA at greatest risk from RNases?',['In TRIzol','After dissolving in water','In the organic phase'],1,'Guanidine in TRIzol inactivates RNases. Once it is washed away, the RNA has no protection.']];
+const ans=[];
+$('quiz').innerHTML=QZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="row">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><p id="fb${i}" aria-live="polite"></p></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,j=+b.dataset.o,ok=j==QZ[i][2];if(ans[i]===undefined)ans[i]=ok;
+ for(const x of b.parentNode.children)x.className='';b.className=ok?'right':'wrong';$('fb'+i).textContent=(ok?'Correct. ':'Not quite; try again. ')+(ok?QZ[i][3]:'');
+ const n=ans.filter(x=>x!==undefined).length;$('score').textContent=n<5?`${n} of 5 answered.`:`First-try score: ${ans.filter(Boolean).length} of 5.`};
+
+go(0);
+if(still)addEventListener('resize',frame);else requestAnimationFrame(t=>{last=t;loop(t)});
+</script>
+</body>
+</html>
