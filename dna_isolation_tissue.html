@@ -159,7 +159,7 @@ const STEPS=[
  where:{D:'Still dissolved.',R:()=>rHere()?'Still dissolved.':cutR,P:'In the white cloud: clumping together.',L:'Much of it is trapped in the protein clumps with SDS.',S:'Very concentrated in the liquid.'},
  choice:['rn','RNase A before the salt',{yes:'Add RNase A',no:'Skip RNase A'},{yes:'RNase A cuts the RNA into tiny pieces. These do not precipitate well, so they are discarded later.',no:'<b>Note:</b> you can skip this, and the DNA will still work for many uses, such as PCR. But RNA precipitates with the DNA, and liver has a lot of it. The NanoDrop counts RNA too, so it will read much higher than your real DNA amount.'}]},
 {nav:'Spin 1',title:'Centrifuge to pellet the protein',dur:8,
- act:['Spin at 13,200 rpm (about 17,900 × g) for 10 min at room temperature','Look for a white protein pellet','Keep the liquid on top: it holds your DNA'],
+ act:['Spin at 13,000 × g for 10 min at room temperature','Look for a white protein pellet','Keep the liquid on top: it holds your DNA'],
  why:'The protein clumps are heavy and go to the bottom. DNA is still dissolved, so it stays in the <b>supernatant</b>. Notice that this time you throw away the pellet and keep the liquid.',
  where:{D:()=>C.dig=='full'?'In the supernatant.':'Some is in the supernatant; the rest is lost in the undigested tissue.',R:()=>rHere()?'In the supernatant.':'In the supernatant, as tiny pieces.',P:'In the white pellet.',L:'Mostly in the pellet.',S:'Mostly in the supernatant.'}},
 {nav:'Transfer',title:'Transfer the supernatant',dur:9,
@@ -173,11 +173,11 @@ const STEPS=[
  where:{D:()=>C.mx=='invert'?'In the white threads.':'In small white flakes: the long strands are broken.',R:()=>rHere()?'Precipitating with the DNA.':'Mostly still dissolved: the pieces are too small to precipitate well.',P:()=>pHere()?'Some precipitates with the DNA.':'Discarded with the old tube.',L:'Discarded with the old tube.',S:'Mostly dissolved, but some is trapped in the threads.'},
  choice:['mx','How will you mix?',{invert:'Invert gently 20 times',vortex:'Vortex hard'},{invert:'Correct. The strands stay long and form visible threads.',vortex:'Strong mixing pulls long DNA apart. This is called shearing. You will see it on the gel.'}]},
 {nav:'Spin 2',title:'Centrifuge to collect the DNA',dur:8,
- act:['Spin at 13,200 rpm for 10 min','Look for a small translucent pellet','Remove the supernatant without touching the pellet'],
+ act:['Spin at 13,000 × g for 10 min','Look for a small translucent pellet','Remove the supernatant without touching the pellet'],
  why:'The threads are pushed to the bottom of the tube. Now the DNA is in the <b>pellet</b>, so this time you discard the liquid. Mark the outer side of the tube before spinning, because the pellet can be hard to see.',
  where:{D:'In the pellet, low on the outer wall of the tube.',R:()=>rHere()?'In the pellet with the DNA.':'Discarded with the supernatant.',P:()=>pHere()?'Some is in the pellet.':'Discarded earlier.',L:'Discarded earlier.',S:'Most left with the supernatant; some is stuck to the pellet.'}},
 {nav:'Wash',title:'Wash with 70% ethanol',dur:()=>C.wash=='yes'?9:2.5,
- act:['Add 200 µL ice-cold 70% ethanol','Invert gently 5–10 times','Spin at 13,200 rpm for 10 min and remove the ethanol'],
+ act:['Add 200 µL ice-cold 70% ethanol','Invert gently 5–10 times','Spin at 13,000 × g for 10 min and remove the ethanol'],
  why:'DNA does not dissolve in 70% ethanol, but the 30% water in it dissolves the salt. Leftover salt and SDS can stop PCR and restriction enzymes from working.',
  where:{D:'Still in the pellet.',R:()=>rHere()?'Still in the pellet with the DNA.':'Discarded earlier.',P:()=>pHere()?'Still in the pellet: washing does not remove it well.':'Discarded earlier.',L:'Discarded earlier.',S:()=>C.wash=='yes'?'Removed with the ethanol.':'Still stuck to the pellet.'},
  choice:['wash','Is the wash really needed?',{yes:'Wash the pellet',skip:'Skip the wash'},{yes:'Correct. The salt leaves with the ethanol.',skip:'Salt and SDS stay in the sample. They lower A260/230 and can block PCR.'}]},
@@ -203,9 +203,9 @@ const LV={lys:325,salt:300,iso:262,te:395};
 const kept=q=>q.k=='D'?C.dig=='full'||q.i<3:q.k=='R'?q.i>0:q.k=='S'?q.i%3>0:q.k=='P'?(C.tip=='deep'&&q.i<6)||(C.dig=='short'&&q.i<3):false;
 const inPel=q=>kept(q)&&(q.k!='S'||q.i%2>0)&&(q.k!='R'||rHere());
 const L={
- tissue:q=>{const[x,y]=PC[q.c];return[x+q.a*4,y+(q.b-.5)*8,q.k=='S'?0:.55]},
- mix:l=>q=>{const v=at(q,l+14,436);if(C.dig=='short'&&q.k=='D'&&q.i>2){const[x,y]=PC[LEFT[q.i%4]];return[x+q.a*4,y,.55]}return v},
- spun:q=>q.k=='P'||q.k=='L'?[2+q.a*17,424+q.b*14,1]:C.dig=='short'&&q.k=='D'&&q.i>2?[q.a*10,430,.55]:at(q,LV.salt+14,404),
+ tissue:q=>{const[x,y]=PC[q.c];return[x+q.a*4,y+(q.b-.5)*8,0]},
+ mix:l=>q=>{const v=at(q,l+14,436);if(C.dig=='short'&&q.k=='D'&&q.i>2){const[x,y]=PC[LEFT[q.i%4]];return[x+q.a*4,y,0]}return v},
+ spun:q=>q.k=='P'||q.k=='L'?[2+q.a*17,424+q.b*14,1]:C.dig=='short'&&q.k=='D'&&q.i>2?[q.a*10,430,0]:at(q,LV.salt+14,404),
  fresh:q=>{const v=at(q,LV.iso+14,436);if(!kept(q))v[2]=0;return v},
  clump:q=>{const v=L.fresh(q);if(inPel(q)&&q.k!='S'){v[0]=q.a*24;v[1]=315+q.b*75}return v},
  pellet:q=>[8+q.a*6,430+q.b*10,inPel(q)?1:0],
@@ -262,7 +262,7 @@ const q0=l=>l<EMPTY-2?l:0;
 const wait=(p,a,b,s)=>txt(229,440,s,{al:seg(p,a,b)});
 
 const lys=()=>TS[C.ts][2],rf=()=>rHere()?0:1;
-function piece(x,y,r,i){if(r<.5)return;g.save();g.translate(x,y);g.rotate(i*1.9);g.fillStyle=TS[C.ts][1];g.strokeStyle='#00000055';g.lineWidth=1;g.beginPath();for(let a=0;a<7;a++){const R=r*(1+.22*Math.sin(a*2.7+i*1.3));g.lineTo(R*Math.cos(a*.898),R*Math.sin(a*.898)*.85)}g.closePath();g.fill();g.stroke();g.fillStyle='#ffffff30';g.beginPath();g.arc(-r*.25,-r*.25,r*.25,0,7);g.fill();g.restore()}
+function piece(x,y,r,i){if(r<.5)return;g.save();g.translate(x,y);g.rotate(i*1.9);g.fillStyle=TS[C.ts][1];g.strokeStyle='#00000055';g.lineWidth=1;g.beginPath();for(let a=0;a<7;a++){const R=r*(1+.22*Math.sin(a*2.7+i*1.3));g.lineTo(R*Math.cos(a*.898),R*Math.sin(a*.898)*.85)}g.closePath();g.fill();g.stroke();g.fillStyle='#ffffff30';g.beginPath();g.arc(-r*.25,-r*.25,r*.25,0,7);g.fill();g.fillStyle=COL.D;for(const[a,b]of[[.35,.05],[-.3,.35],[.05,-.45]]){g.beginPath();g.arc(a*r,b*r,r*.15,0,7);g.fill()}g.restore()}
 function pieces(cx,k){PC.forEach(([x,y],i)=>{const stay=C.dig=='short'&&LEFT.includes(i);piece(cx+x,y,10*(1-k*(stay?.2:1)),i)})}
 function left(cx){if(C.dig=='short')for(const i of LEFT)piece(cx+PC[i][0],PC[i][1],8,i)}
 function heat(cx,al,label){if(al<=0)return;g.save();g.globalAlpha=al;g.fillStyle='#475569';g.beginPath();g.roundRect(cx-88,352,176,122,8);g.fill();g.fillStyle='#0f172a';g.beginPath();g.moveTo(cx-52,352);g.lineTo(cx-27,444);g.quadraticCurveTo(cx,472,cx+27,444);g.lineTo(cx+52,352);g.fill();
@@ -288,7 +288,7 @@ p=>{const m=seg(p,.1,.5),mv=i=>seg(p,.56+i*.022,.66+i*.022),dx=112,dy=330,tb=seg
  txt(dx,258,TS[C.ts][0],{c:'center',b:1,al:1-seg(p,.05,.12)});txt(dx,442,'Petri dish on ice',{c:'center'});txt(320,490,'1.5 mL tube',{c:'center',al:tb})},
 p=>{const cx=lerp(320,150,seg(p,0,.12)),l=lerp(EMPTY,LV.lys,seg(p,.2,.42));
  liquid(cx,[[l,EMPTY,CLEAR,.35],[l,EMPTY,lys(),.25*seg(p,.45,1)]]);pieces(cx,0);parts(cx,q=>{const v=L.tissue(q);if(q.k=='S'){const w=at(q,l+14,436);w[2]=seg(p,.4,.55);return w}return v},{w:.8,top:q0(l)});glass(cx);
- pour(p,.2,.42,150,CLEAR,'250 µL lysis mix',l);ptr(188,395,TS[C.ts][0]+' pieces',COL.L,seg(p,.5,.62));ptr(205,345,'SDS, Proteinase K,\nEDTA, Tris, NaCl','#7dd3fc',seg(p,.62,.75))},
+ pour(p,.2,.42,150,CLEAR,'250 µL lysis mix',l);ptr(188,400,TS[C.ts][0]+' pieces: DNA is still\ninside the nuclei',COL.D,seg(p,.5,.62));ptr(205,345,'SDS, Proteinase K,\nEDTA, Tris, NaCl','#7dd3fc',seg(p,.62,.75))},
 p=>{const full=C.dig=='full',k=seg(p,.12,.82),kk=full?k:k*.99,vx=p>.14&&p<.85&&(p*7)%1<.22,cx=150+shake(p,vx),H=TS[C.ts],f=cl((p-.1)/.75);
  heat(150,seg(p,0,.08),'Heating block: 56 °C');liquid(cx,[[LV.lys,EMPTY,CLEAR,.35*(1-k)],[LV.lys,EMPTY,lys(),.25+.35*k]]);pieces(cx,kk);
  parts(cx,mix(q=>{const v=q.k=='S'?at(q,LV.lys+14,436):L.tissue(q);return v},L.mix(LV.lys),k),{w:.8+k*1.8});glass(cx,true);
@@ -298,7 +298,7 @@ u=>{const r=!rHere(),p=r?cl((u-.24)/.76):u,f=r?seg(u,.1,.2):0,l=lerp(LV.lys,LV.s
  ice(150,ic);if(r)heat(150,seg(u,.09,.12)*(1-seg(u,.21,.24)),'37 °C for 30 min');rock(rk,()=>{liquid(150,[[l,EMPTY,lys(),.6],[l,EMPTY,'#fff',.3*m]]);left(150);cloud(150,m,0,l);parts(150,mix(L.mix(LV.lys),L.mix(LV.salt),seg(p,.1,.3)),{frag:f});glass(150,p>.28)});
  if(r&&u<.24){pour(u,.03,.08,150,'#a7f3d0','RNase A',LV.lys);ptr(229,330,'RNA cut into\ntiny pieces',COL.R,seg(u,.13,.17)*(1-seg(u,.21,.24)))}else pour(p,.1,.22,150,'#e2e8f0','50 µL saturated NaCl',l);if(rk)txt(262,200,'Invert\n10–15 times',{b:1});if(ic>0)txt(150,490,'On ice: 5 min',{c:'center',b:1,al:ic});ptr(208,325,'White cloud:\nprotein salted out','#f8fafc',seg(p,.7,.82))},
 p=>{const k=seg(p,.12,.62);liquid(150,[[LV.salt,EMPTY,lys(),lerp(.6,.32,k)],[LV.salt,EMPTY,'#fff',.3*(1-k)]]);cloud(150,1-seg(p,.5,.66),k,LV.salt);protein(150,seg(p,.4,.66));if(k<.9)left(150);else if(C.dig=='short')for(const x of[-8,8])piece(150+x,434,7,x+9);
- parts(150,mix(L.mix(LV.salt),L.spun,k),{frag:rf(),w:2});glass(150,true);rotor(p,.05,.68,'17,900 × g',10);
+ parts(150,mix(L.mix(LV.salt),L.spun,k),{frag:rf(),w:2});glass(150,true);rotor(p,.05,.68,'13,000 × g',10);
  ptr(208,345,rHere()?'Supernatant:\nDNA and RNA':'Supernatant:\nDNA',COL.D,seg(p,.74,.86));ptr(180,432,'White protein pellet','#f8fafc',seg(p,.8,.92))},
 p=>{const s=seg(p,0,.14),o=lerp(150,95,s),n=300,deep=C.tip=='deep',d=deep?432:398,dr=seg(p,.32,.5),dis=seg(p,.7,.88);
  const top=lerp(LV.salt,deep?438:404,dr),nl=lerp(355,LV.iso,dis);
@@ -314,12 +314,12 @@ p=>{const cx=lerp(300,150,seg(p,0,.12)),m=seg(p,.24,.75),v=C.mx=='vortex',on=p>.
  if(on)txt(262,200,v?'Vortex hard':'Invert gently\n20 times',{b:1,f:v?'#fda4af':undefined});ptr(200,335,v?'Small flakes:\nDNA is sheared':'White threads:\nyour DNA!',v?'#fda4af':COL.D,seg(p,.76,.88))},
 p=>{const k=seg(p,.1,.5),r=seg(p,.74,.88),l=lerp(LV.iso,EMPTY,r);
  liquid(150,[[l,EMPTY,'#dbeafe',.32],[l,EMPTY,lys(),.14]]);threads(150,1-seg(p,.46,.6),k);pelletBlob(150,seg(p,.4,.55));
- parts(150,q=>{const st=!inPel(q),v=mix(C.mx=='vortex'?L.fresh:L.clump,L.pellet,st?0:k)(q);if(st)v[2]*=1-r;return v},{w:lerp(2.5,.5,k),top:q0(l),frag:rf()});glass(150,p<.58);rotor(p,.05,.54,'17,900 × g',10);suck(p,.74,.88,150,'#dbeafe');
+ parts(150,q=>{const st=!inPel(q),v=mix(C.mx=='vortex'?L.fresh:L.clump,L.pellet,st?0:k)(q);if(st)v[2]*=1-r;return v},{w:lerp(2.5,.5,k),top:q0(l),frag:rf()});glass(150,p<.58);rotor(p,.05,.54,'13,000 × g',10);suck(p,.74,.88,150,'#dbeafe');
  ptr(178,430,'Translucent DNA pellet',COL.D,seg(p,.54,.64));if(p>.64)txt(229,300,'Remove the\nsupernatant',{al:seg(p,.64,.72)})},
 p=>{if(C.wash=='skip'){pelletBlob(150,1);parts(150,L.pellet,{w:.5});glass(150);ptr(178,430,'Salt still in the pellet','#fda4af',seg(p,.1,.6));return}
  const l=p<.6?lerp(EMPTY,325,seg(p,.12,.26)):lerp(325,EMPTY,seg(p,.82,.94)),rk=p>.3&&p<.5&&!still;
  rock(rk,()=>{liquid(150,[[l,EMPTY,'#a5b4fc',.38]]);pelletBlob(150,1);parts(150,q=>{const A=L.pellet(q);if(q.k!='S')return A;const v=mix(()=>A,()=>at(q,340,425),seg(p,.3,.5))(q);v[2]=A[2]*(1-seg(p,.82,.94));return v},{w:.6,top:q0(l)});glass(150,p>.28&&p<.76)});
- pour(p,.12,.26,150,'#a5b4fc','200 µL cold 70% ethanol',l);if(rk)txt(262,200,'Invert gently\n5–10 times',{b:1});rotor(p,.53,.75,'17,900 × g',10);suck(p,.82,.94,150,'#a5b4fc');
+ pour(p,.12,.26,150,'#a5b4fc','200 µL cold 70% ethanol',l);if(rk)txt(262,200,'Invert gently\n5–10 times',{b:1});rotor(p,.53,.75,'13,000 × g',10);suck(p,.82,.94,150,'#a5b4fc');
  if(p>.74)txt(229,300,'Salt leaves with\nthe ethanol',{al:seg(p,.74,.82)});ptr(178,430,'Clean DNA pellet',COL.D,seg(p,.94,1))},
 p=>{const l=lerp(EMPTY,LV.te,seg(p,.4,.5)),k=seg(p,.58,.86),h1=seg(p,0,.05)*(1-seg(p,.3,.36)),h2=seg(p,.52,.58);
  heat(150,h1,'Dry at 50 °C');heat(150,h2,'65 °C for 1 h');liquid(150,[[l,EMPTY,CLEAR,.45]]);pelletBlob(150,1-k);
