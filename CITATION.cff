@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this teaching resource, please cite it as below."
+type: software
+title: "Molecular Biology Experiments: Interactive Labs"
+abstract: "Interactive, step-by-step animations of common molecular biology experiments for undergraduate students. Developed with AI assistance (Claude, Anthropic)."
+authors:
+  - family-names: "Mishra"
+    given-names: "Amrendra"
+    affiliation: "GITAM University"
+version: "1.0"
+date-released: "2026-12-28"
+keywords:
+  - "molecular biology"
+  - "DNA isolation"
+  - "RNA isolation"
+  - "undergraduate teaching"
+  - "interactive simulation"
+url: "https://amrendramishra009-dot.github.io/Molecular_Biology_Lab/"
+repository-code: "https://github.com/amrendramishra009-dot/Molecular_Biology_Lab"

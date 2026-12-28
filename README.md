@@ -22,13 +22,23 @@ Interactive, step-by-step animations of common molecular biology experiments for
 
 ## How to use
 
-Open the GitHub Pages link for this repository and choose an experiment, or download a page and open it in any modern browser. The pages need no installation and work offline, on a phone or a computer.
+Open [the web page](https://amrendramishra009-dot.github.io/Molecular_Biology_Lab/) and choose an experiment, or download a page and open it in any modern browser. The pages need no installation and work offline, on a phone or a computer.
 
 ## Note for teachers
 
 These are simplified teaching models. Molecules are drawn greatly enlarged and in small numbers. Gel and absorbance results are typical examples, not measurements.
 
 These pages do not replace laboratory training. In the laboratory, follow the protocol and safety information supplied with your reagents.
+
+## How to cite
+
+Mishra, A. (2026). *Molecular Biology Experiments: Interactive Labs* (Version 1.0) [Educational software]. GitHub. https://amrendramishra009-dot.github.io/Molecular_Biology_Lab/
+
+On GitHub, you can also click **Cite this repository** on the right side of the page to copy the citation in APA or BibTeX format.
+
+## Acknowledgement
+
+Developed with AI assistance (Claude, Anthropic).
 
 ## Copyright
 
